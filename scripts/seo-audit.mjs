@@ -1,13 +1,36 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+const SITE = 'https://bgpic.vercel.app';
 const dist = path.resolve('dist');
 const sitemapPath = path.join(dist, 'sitemap.xml');
 if (!fs.existsSync(sitemapPath)) throw new Error('dist/sitemap.xml is missing.');
+
 const sitemap = fs.readFileSync(sitemapPath, 'utf8');
-const routes = [...sitemap.matchAll(/<loc>https:\/\/bgpic\.vercel\.app([^<]*)<\/loc>/g)].map((match) => match[1] || '/');
+const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1].trim());
+const routes = [];
 const failures = [];
 const titles = new Map();
+
+if (urls.length === 0) failures.push('sitemap.xml contains no URLs.');
+if (new Set(urls).size !== urls.length) failures.push('sitemap.xml contains duplicate URLs.');
+
+for (const url of urls) {
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch {
+    failures.push(`Invalid sitemap URL: ${url}`);
+    continue;
+  }
+  if (parsed.origin !== SITE) {
+    failures.push(`Unexpected sitemap origin: ${url}`);
+    continue;
+  }
+  const route = parsed.pathname || '/';
+  routes.push(route);
+  if (route === '/history') failures.push('/history must not be included in sitemap because it is noindex.');
+}
 
 for (const route of routes) {
   const relative = route === '/' ? 'index.html' : path.join(route.slice(1), 'index.html');
@@ -16,28 +39,55 @@ for (const route of routes) {
     failures.push(`${route}: prerendered HTML missing (${relative})`);
     continue;
   }
+
   const html = fs.readFileSync(file, 'utf8');
   const title = html.match(/<title>([^<]+)<\/title>/i)?.[1] || '';
   const description = html.match(/<meta name="description" content="([^"]*)"/i)?.[1] || '';
+  const robots = html.match(/<meta name="robots" content="([^"]*)"/i)?.[1] || '';
   const canonical = html.match(/<link rel="canonical" href="([^"]+)"/i)?.[1] || '';
   const h1 = html.match(/<h1>([^<]+)<\/h1>/i)?.[1] || '';
+
   if (!title) failures.push(`${route}: missing title`);
   if (!description) failures.push(`${route}: missing meta description`);
-  if (!canonical || canonical !== `https://bgpic.vercel.app${route === '/' ? '/' : route}`) failures.push(`${route}: missing or incorrect canonical`);
+  if (robots !== 'index, follow') failures.push(`${route}: expected index, follow but found "${robots}"`);
+  if (canonical !== `${SITE}${route === '/' ? '/' : route}`) failures.push(`${route}: missing or incorrect canonical`);
   if (!h1) failures.push(`${route}: missing prerendered H1`);
   if (!html.includes('application/ld+json')) failures.push(`${route}: missing JSON-LD structured data`);
-  if (route === '/history' && !/name="robots" content="noindex, nofollow"/i.test(html)) failures.push('/history: must be noindex');
   if (titles.has(title)) failures.push(`${route}: duplicate title with ${titles.get(title)}`);
   titles.set(title, route);
+
   for (const image of html.matchAll(/<img\b[^>]*>/gi)) {
     if (!/\balt\s*=/.test(image[0])) failures.push(`${route}: image missing alt text`);
   }
 }
 
+const historyFile = path.join(dist, 'history', 'index.html');
+if (!fs.existsSync(historyFile)) {
+  failures.push('/history: prerendered HTML missing.');
+} else {
+  const historyHtml = fs.readFileSync(historyFile, 'utf8');
+  if (!/name="robots" content="noindex, nofollow"/i.test(historyHtml)) {
+    failures.push('/history: must be noindex, nofollow.');
+  }
+  if (routes.includes('/history')) failures.push('/history: must stay out of sitemap.');
+}
+
+const notFoundFile = path.join(dist, '404.html');
+if (!fs.existsSync(notFoundFile)) {
+  failures.push('dist/404.html is missing.');
+} else {
+  const notFoundHtml = fs.readFileSync(notFoundFile, 'utf8');
+  if (!/<title>Page Not Found \| Pixel Studio<\/title>/i.test(notFoundHtml)) failures.push('404.html: incorrect title.');
+  if (!/name="robots" content="noindex, nofollow"/i.test(notFoundHtml)) failures.push('404.html: must be noindex, nofollow.');
+  if (!/<h1>Page not found<\/h1>/i.test(notFoundHtml)) failures.push('404.html: missing 404 heading.');
+  if (/<link[^>]+rel=["']canonical["']/i.test(notFoundHtml)) failures.push('404.html: must not declare a canonical URL.');
+  if (!notFoundHtml.includes('id="root"')) failures.push('404.html: missing application root.');
+}
+
 if (failures.length) {
-  console.error('SEO prerender audit failed:');
+  console.error('SEO and route audit failed:');
   for (const failure of failures) console.error(`- ${failure}`);
   process.exitCode = 1;
 } else {
-  console.log(`SEO prerender audit passed for ${routes.length} sitemap routes.`);
+  console.log(`SEO and route audit passed for ${routes.length} sitemap routes, /history noindex, and custom 404 page.`);
 }

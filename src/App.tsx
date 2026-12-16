@@ -8,6 +8,7 @@ import {Navbar} from './components/Navbar';
 import {OfflineIndicator, StudioPreferencesStrip} from './components/PWAComponents';
 import {StudioProvider, useStudio} from './context/StudioContext';
 import {HomePage} from './pages/HomePage';
+import {NotFoundPage} from './pages/NotFoundPage';
 import {ToolSeoContent} from './components/ToolSeoContent';
 
 const UniversalEditor = lazy(() =>
@@ -136,7 +137,7 @@ const AppRouter: React.FC = () => {
       case '/contact':
         return <InfoPage page="contact" />;
       default:
-        return <HomePage />;
+        return <NotFoundPage />;
     }
   };
 

@@ -30,6 +30,11 @@ const StudioContext = createContext<StudioContextValue | null>(null);
 
 const SITE_URL = 'https://bgpic.vercel.app';
 
+const normalizeRoutePath = (pathname: string): string => {
+  const normalized = pathname.replace(/\/{2,}/g, '/').replace(/\/+$/, '');
+  return normalized || '/';
+};
+
 const ROUTE_META: Record<string, {title: string; description: string; robots?: string}> = {
   '/': {
     title: 'Free Online Image Tools: Edit, Resize & Compress | Pixel Studio',
@@ -152,7 +157,7 @@ export const StudioProvider: React.FC<{children: React.ReactNode}> = ({children}
   });
 
   const [route, setRoute] = useState<string>(() => {
-    return typeof window !== 'undefined' ? window.location.pathname || '/' : '/';
+    return typeof window !== 'undefined' ? normalizeRoutePath(window.location.pathname || '/') : '/';
   });
 
   const [activeImage, setActiveImage] = useState<DecodedImage | null>(null);
@@ -166,15 +171,21 @@ export const StudioProvider: React.FC<{children: React.ReactNode}> = ({children}
 
   useEffect(() => {
     const onPopState = () => {
-      setRoute(window.location.pathname || '/');
+      setRoute(normalizeRoutePath(window.location.pathname || '/'));
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // Keep search and social metadata aligned with the current canonical route.
+  // Keep search and social metadata aligned with the current route.
   useEffect(() => {
-    const meta = ROUTE_META[route] || ROUTE_META['/'];
+    const routeMeta = ROUTE_META[route];
+    const isKnownRoute = Boolean(routeMeta);
+    const meta = routeMeta || {
+      title: 'Page Not Found | Pixel Studio',
+      description: 'The page you are looking for could not be found.',
+      robots: 'noindex, nofollow',
+    };
     const canonicalUrl = `${SITE_URL}${route === '/' ? '/' : route}`;
     const setMeta = (selector: string, attribute: string, value: string) => {
       let element = document.head.querySelector<HTMLMetaElement>(selector);
@@ -190,7 +201,7 @@ export const StudioProvider: React.FC<{children: React.ReactNode}> = ({children}
     document.title = meta.title;
     document.documentElement.lang = language === 'bn' ? 'bn' : 'en';
     setMeta('meta[name="description"]', 'content', meta.description);
-    setMeta('meta[name="robots"]', 'content', meta.robots || 'index, follow');
+    setMeta('meta[name="robots"]', 'content', meta.robots || (isKnownRoute ? 'index, follow' : 'noindex, nofollow'));
     setMeta('meta[property="og:title"]', 'content', meta.title);
     setMeta('meta[property="og:description"]', 'content', meta.description);
     setMeta('meta[property="og:type"]', 'content', 'website');
@@ -204,6 +215,14 @@ export const StudioProvider: React.FC<{children: React.ReactNode}> = ({children}
     setMeta('meta[name="twitter:description"]', 'content', meta.description);
 
     let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    const existingSchema = document.querySelector<HTMLScriptElement>('#route-structured-data');
+
+    if (!isKnownRoute) {
+      canonical?.remove();
+      existingSchema?.remove();
+      return;
+    }
+
     if (!canonical) {
       canonical = document.createElement('link');
       canonical.rel = 'canonical';
@@ -270,10 +289,11 @@ export const StudioProvider: React.FC<{children: React.ReactNode}> = ({children}
     if (!tab && toolMatch?.editorTab) {
       setInitialEditorTab(toolMatch.editorTab);
     }
-    if (window.location.pathname !== path) {
-      window.history.pushState({}, '', path);
+    const normalizedPath = normalizeRoutePath(path);
+    if (window.location.pathname !== normalizedPath) {
+      window.history.pushState({}, '', normalizedPath);
     }
-    setRoute(path);
+    setRoute(normalizedPath);
     window.scrollTo(0, 0);
   }, []);
 
