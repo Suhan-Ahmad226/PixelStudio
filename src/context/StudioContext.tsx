@@ -31,7 +31,7 @@ const StudioContext = createContext<StudioContextValue | null>(null);
 const SITE_URL = 'https://bgpic.vercel.app';
 
 const normalizeRoutePath = (pathname: string): string => {
-  const normalized = pathname.replace(/\\/{2,}/g, '/').replace(/\\/+$/, '');
+  const normalized = pathname.replace(/\/{2,}/g, '/').replace(/\/+$/, '');
   return normalized || '/';
 };
 
