@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "node --check scripts/submit-indexnow.mjs && tsc --noEmit",
     "seo:check": "node scripts/seo-audit.mjs"
   },
   "dependencies": {

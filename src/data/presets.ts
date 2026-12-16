@@ -36,8 +36,6 @@ export const SAMPLE_IMAGES: SampleImageAsset[] = [
   },
 ];
 
-export const HERO_SHOWCASE_IMAGE = '/src/assets/images/hero_studio_showcase_1797271890584.jpg';
-
 export const PASSPORT_PRESETS: PassportPreset[] = [
   {
     id: 'bd-passport',
