@@ -1,0 +1,11 @@
+{
+  "redirects": [
+    { "source": "/tools/image-enhancer", "destination": "/tools/ai-photo-enhancer", "permanent": true },
+    { "source": "/tools/bulk-processor", "destination": "/tools/bulk-image-editor", "permanent": true },
+    { "source": "/tools/social-media-maker", "destination": "/tools/social-media-image-maker", "permanent": true },
+    { "source": "/tools/pdf-to-image", "destination": "/tools/pdf-to-jpg", "permanent": true },
+    { "source": "/tools/ocr", "destination": "/tools/image-to-text", "permanent": true },
+    { "source": "/tools/metadata", "destination": "/tools/image-metadata-viewer", "permanent": true },
+    { "source": "/tools/utilities", "destination": "/tools/image-color-tools", "permanent": true }
+  ]
+}
