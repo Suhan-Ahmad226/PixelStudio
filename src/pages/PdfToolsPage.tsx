@@ -176,6 +176,7 @@ export const PdfToolsPage: React.FC<{initialMode: 'img-to-pdf' | 'pdf-to-img'}> 
     setPages([]);
     setPdfName(file.name);
     setExtractProgress({current: 0, total: 1});
+    const extracted: ExtractedPdfPage[] = [];
     try {
       if (file.size > MAX_FILE_BYTES) {
         throw new Error('PDF exceeds the 50 MB browser memory safety limit.');
@@ -185,7 +186,6 @@ export const PdfToolsPage: React.FC<{initialMode: 'img-to-pdf' | 'pdf-to-img'}> 
       const pdf = await loadingTask.promise;
       try {
         const total = Math.min(pdf.numPages, 30); // Browser safety cap
-        const extracted: ExtractedPdfPage[] = [];
 
         for (let i = 1; i <= total; i++) {
           setExtractProgress({current: i, total});
@@ -220,9 +220,14 @@ export const PdfToolsPage: React.FC<{initialMode: 'img-to-pdf' | 'pdf-to-img'}> 
         }
         setPages(extracted);
       } finally {
-        await pdf.destroy();
+        try {
+          await pdf.destroy();
+        } catch {
+          // The rendered page Blobs remain usable if PDF.js cleanup fails.
+        }
       }
     } catch (err) {
+      extracted.forEach((page) => URL.revokeObjectURL(page.previewUrl));
       setError(err instanceof Error ? err.message : 'Failed to parse PDF document.');
     } finally {
       setExtractProgress(null);
