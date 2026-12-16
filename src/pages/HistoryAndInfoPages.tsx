@@ -174,7 +174,7 @@ export const InfoPage: React.FC<{page: 'about' | 'privacy' | 'terms' | 'faq' | '
         : [
             {label: '100% Free & No Watermarks', text: 'Every tool is free to use without accounts or subscriptions.'},
             {label: 'Browser-Local Processing', text: 'Cropping, resizing, compression, PDF tools, and AI background removal run directly on your device.'},
-            {label: 'Temporary Local History', text: 'Recent export history is stored in your browser's local storage for up to 24 hours unless Private Mode is on.'},
+            {label: 'Temporary Local History', text: 'Recent export history is stored in browser storage for up to 24 hours unless Private Mode is on.'},
           ],
     },
     privacy: {
@@ -186,7 +186,7 @@ export const InfoPage: React.FC<{page: 'about' | 'privacy' | 'terms' | 'faq' | '
             {label: 'প্রাইভেট মোড', text: 'চাইলে প্রাইভেট মোড চালু করে ব্রাউজারে অস্থায়ী হিস্ট্রি সংরক্ষণ বন্ধ রাখতে পারবেন।'},
           ]
         : [
-            {label: 'Zero Server Uploads', text: 'Your photos and documents are processed on your device and are not uploaded to Pixel Studio servers or stored in cloud storage.'},
+            {label: 'Zero Server Uploads', text: 'Your photos and documents are processed on your device, not uploaded to Pixel Studio servers or stored in cloud storage.'},
             {label: 'Advertising and Third-Party Services', text: 'The image editor does not require an account and does not upload files to permanent cloud storage. If advertising or analytics services are enabled, providers such as Google may use cookies or similar technologies to deliver, measure, and personalize ads where permitted. Review your browser and consent choices before using the site.'},
             {label: 'Private Mode Switch', text: 'Turn on Private Mode anytime to pause 24-hour local browser history.'},
           ],
