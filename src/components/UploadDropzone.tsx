@@ -44,7 +44,7 @@ export const UploadDropzone: React.FC<UploadDropzoneProps> = ({
           return;
         }
         (window as unknown as {__pixelStudioPendingBulk?: File[]}).__pixelStudioPendingBulk = files;
-        navigate('/tools/bulk-processor');
+        navigate('/tools/bulk-image-editor');
         return;
       }
       await setActiveImageFile(files[0], targetRoute, initialTab);
