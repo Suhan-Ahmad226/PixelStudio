@@ -1,5 +1,6 @@
 export const MAX_FILE_BYTES = 50 * 1024 * 1024; // 50 MB guardrail
 export const MAX_IMAGE_DIMENSION = 12000;
+export const MAX_IMAGE_PIXELS = 32_000_000;
 
 export interface FileValidationResult {
   valid: boolean;
@@ -173,14 +174,14 @@ export async function validateImageFile(file: File, allowPdf = false): Promise<F
   else if (matchBytes(bytes, 4, [0x66, 0x74, 0x79, 0x70])) {
     const brand = String.fromCharCode(...bytes.slice(8, 12));
     if (brand === 'avif' || brand === 'avis') detectedMime = 'image/avif';
-    else if (['heic', 'heix', 'hevc', 'mif1'].includes(brand)) detectedMime = 'image/heic';
+    else if (['heic', 'heix', 'hevc', 'hevx', 'hevm', 'heim', 'heis', 'heif', 'mif1', 'msf1'].includes(brand)) detectedMime = 'image/heic';
   } else {
     const headText = new TextDecoder().decode(bytes).trim().toLowerCase();
     if (headText.startsWith('<svg') || headText.startsWith('<?xml')) detectedMime = 'image/svg+xml';
   }
 
   // HEIC/HEIF containers can use different compatible brands.
-  if (!detectedMime && ['heic', 'heif'].includes(ext) && file.type.toLowerCase().includes('heic')) {
+  if (!detectedMime && ['heic', 'heif'].includes(ext) && /image\/(heic|heif)/i.test(file.type)) {
     detectedMime = 'image/heic';
   }
 

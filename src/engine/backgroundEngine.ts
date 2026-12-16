@@ -232,9 +232,17 @@ export async function runLocalAiBackgroundRemoval(
     inferCanvas.height = INFER_DIM;
     const inferCtx = inferCanvas.getContext('2d', {willReadFrequently: true});
     if (!inferCtx) throw new Error('Canvas context unavailable.');
+
+    // Fit the source inside the model canvas without stretching its aspect ratio.
+    const inputScale = Math.min(INFER_DIM / origW, INFER_DIM / origH);
+    const inputW = Math.max(1, Math.round(origW * inputScale));
+    const inputH = Math.max(1, Math.round(origH * inputScale));
+    const inputX = Math.floor((INFER_DIM - inputW) / 2);
+    const inputY = Math.floor((INFER_DIM - inputH) / 2);
+    inferCtx.clearRect(0, 0, INFER_DIM, INFER_DIM);
     inferCtx.imageSmoothingEnabled = true;
     inferCtx.imageSmoothingQuality = 'high';
-    inferCtx.drawImage(sourceImage, 0, 0, INFER_DIM, INFER_DIM);
+    inferCtx.drawImage(sourceImage, inputX, inputY, inputW, inputH);
 
     const inferImageData = inferCtx.getImageData(0, 0, INFER_DIM, INFER_DIM);
     const rawInputBlob = new Blob([inferImageData.data], {
@@ -272,6 +280,9 @@ export async function runLocalAiBackgroundRemoval(
     const maskH = heightMatch ? Number(heightMatch[1]) : INFER_DIM;
 
     const rawMaskBytes = new Uint8ClampedArray(await resultBlob.arrayBuffer());
+    if (rawMaskBytes.length !== maskW * maskH * 4) {
+      throw new Error('The AI model returned an invalid mask. Please try again.');
+    }
     refineAlphaMaskInPlace(rawMaskBytes, maskW, maskH);
 
     const rawMaskCanvas = document.createElement('canvas');
@@ -281,6 +292,14 @@ export async function runLocalAiBackgroundRemoval(
     if (!rawCtx) throw new Error('Raw mask context unavailable.');
     rawCtx.putImageData(new ImageData(rawMaskBytes, maskW, maskH), 0, 0);
 
+    // Remove the letterboxed area from the model mask before mapping it to the source.
+    const maskScaleX = maskW / INFER_DIM;
+    const maskScaleY = maskH / INFER_DIM;
+    const cropX = Math.max(0, Math.round(inputX * maskScaleX));
+    const cropY = Math.max(0, Math.round(inputY * maskScaleY));
+    const cropW = Math.min(maskW - cropX, Math.max(1, Math.round(inputW * maskScaleX)));
+    const cropH = Math.min(maskH - cropY, Math.max(1, Math.round(inputH * maskScaleY)));
+
     const maskScale = Math.min(1, MAX_MASK_DIM / Math.max(origW, origH));
     const maskCanvas = document.createElement('canvas');
     maskCanvas.width = Math.max(1, Math.round(origW * maskScale));
@@ -289,7 +308,17 @@ export async function runLocalAiBackgroundRemoval(
     if (!mCtx) throw new Error('Mask canvas context unavailable.');
     mCtx.imageSmoothingEnabled = true;
     mCtx.imageSmoothingQuality = 'high';
-    mCtx.drawImage(rawMaskCanvas, 0, 0, maskCanvas.width, maskCanvas.height);
+    mCtx.drawImage(
+      rawMaskCanvas,
+      cropX,
+      cropY,
+      cropW,
+      cropH,
+      0,
+      0,
+      maskCanvas.width,
+      maskCanvas.height
+    );
 
     rawMaskCanvas.width = 0;
     rawMaskCanvas.height = 0;

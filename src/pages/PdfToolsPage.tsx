@@ -255,7 +255,7 @@ export const PdfToolsPage: React.FC<{initialMode: 'img-to-pdf' | 'pdf-to-img'}> 
             type="button"
             onClick={() => {
               setMode('pdf-to-img');
-              navigate('/tools/pdf-to-image');
+              navigate('/tools/pdf-to-jpg');
             }}
             className={`rounded-md px-3.5 py-1.5 text-xs font-semibold ${
               mode === 'pdf-to-img'

@@ -1,6 +1,6 @@
 import exifr from 'exifr';
 import {DecodedImage} from '../types/studio';
-import {MAX_IMAGE_DIMENSION, sanitizeSvgContent, validateImageFile} from './fileValidation';
+import {MAX_IMAGE_DIMENSION, MAX_IMAGE_PIXELS, sanitizeSvgContent, validateImageFile} from './fileValidation';
 
 function checkAnimatedGif(buffer: ArrayBuffer): boolean {
   const bytes = new Uint8Array(buffer);
@@ -48,6 +48,11 @@ export async function decodeImageFile(file: File): Promise<DecodedImage> {
     if (img.naturalWidth > MAX_IMAGE_DIMENSION || img.naturalHeight > MAX_IMAGE_DIMENSION) {
       throw new Error(
         `Image dimensions (${img.naturalWidth}×${img.naturalHeight}) exceed the ${MAX_IMAGE_DIMENSION}px browser safety limit.`
+      );
+    }
+    if (img.naturalWidth * img.naturalHeight > MAX_IMAGE_PIXELS) {
+      throw new Error(
+        `This image contains more than ${Math.round(MAX_IMAGE_PIXELS / 1_000_000)} megapixels. Please resize it before editing to avoid running out of browser memory.`
       );
     }
 
