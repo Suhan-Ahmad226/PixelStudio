@@ -142,11 +142,21 @@ export const StudioProvider: React.FC<{children: React.ReactNode}> = ({children}
   });
 
   const [theme, setTheme] = useState<ThemeMode>(() => {
+    try {
+      const saved = localStorage.getItem('pixel_studio_theme');
+      if (saved === 'dark' || saved === 'light') return saved;
+    } catch {
+      // Storage may be unavailable in private browsing contexts.
+    }
     if (typeof document !== 'undefined' && document.documentElement.classList.contains('dark')) {
       return 'dark';
     }
     return 'light';
   });
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+  }, [theme]);
 
   const [privacyMode, setPrivacyModeState] = useState<boolean>(() => {
     try {
