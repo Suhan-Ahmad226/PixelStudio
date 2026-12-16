@@ -38,15 +38,8 @@ const normalizeRoutePath = (pathname: string): string => {
   return normalized || '/';
 };
 
-const SITE_URL = 'https://bgpic.vercel.app';
-
-const normalizeRoutePath = (pathname: string): string => {
-  const normalized = pathname.replace(/\/{2,}/g, '/').replace(/\/+$/, '');
-  return normalized || '/';
-};
-
 const ROUTE_META: Record<string, {title: string; description: string; robots?: string}> = Object.fromEntries(
-  Object.entries(SEO_PAGES).map(([route, page]) => [route, {
+  Object.entries(SEO_PAGES as Record<string, {title: string; description: string; noindex?: boolean}>).map(([route, page]) => [route, {
     title: page.title,
     description: page.description,
     ...(page.noindex ? {robots: 'noindex, nofollow'} : {}),
