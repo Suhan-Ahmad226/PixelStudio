@@ -28,39 +28,101 @@ interface StudioContextValue {
 
 const StudioContext = createContext<StudioContextValue | null>(null);
 
-const STATIC_ROUTE_META: Record<string, {title: string; description: string}> = {
+const SITE_URL = 'https://bgpic.vercel.app';
+
+const ROUTE_META: Record<string, {title: string; description: string; robots?: string}> = {
   '/': {
-    title: 'Pixel Studio – Free All-in-One Online Image Editor',
-    description:
-      'Remove backgrounds, compress to exact KB, resize, enhance, convert formats, and create passport photos locally in your browser.',
+    title: 'Free Online Image Tools: Edit, Resize & Compress | Pixel Studio',
+    description: 'Free online image tools to remove backgrounds, resize and compress photos to exact KB, convert JPG and PNG, enhance images, and create passport photos. No sign-up.',
   },
   '/tools': {
-    title: 'All Image Editing Tools – Pixel Studio',
-    description: 'Browse all free local image processing tools: compression, resizing, background removal, OCR, PDF, and more.',
+    title: 'Free Online Image Editing Tools Directory | Pixel Studio',
+    description: 'Explore free online image tools for background removal, photo editing, image compression, resizing, conversion, PDF, OCR, and passport photos.',
+  },
+  '/tools/background-remover': {
+    title: 'Free Background Remover Online | Pixel Studio',
+    description: 'Remove image backgrounds online and create transparent PNG cutouts with a free browser-based background remover. No account or watermark.',
+  },
+  '/tools/background-changer': {
+    title: 'Change Photo Background Online Free | Pixel Studio',
+    description: 'Change a photo background online with solid colors, gradients, or a custom image. Edit portraits and product photos for free.',
+  },
+  '/tools/image-resizer': {
+    title: 'Image Resizer Online Free: Resize Photos by Pixels | Pixel Studio',
+    description: 'Resize images online by pixels, percentage, centimeters, or inches. Set dimensions and DPI, then export your photo for free.',
+  },
+  '/tools/image-compressor': {
+    title: 'Compress Image to 50KB or 100KB Online | Pixel Studio',
+    description: 'Compress JPG, PNG, and WebP images online to a target file size such as 20KB, 50KB, or 100KB. Free image size reducer.',
+  },
+  '/tools/image-converter': {
+    title: 'Free Image Converter: JPG, PNG, WebP & AVIF | Pixel Studio',
+    description: 'Convert images between JPG, PNG, WebP, AVIF, and other supported formats online. Free image format conversion in your browser.',
+  },
+  '/tools/ai-photo-enhancer': {
+    title: 'AI Photo Enhancer & Image Upscaler Online | Pixel Studio',
+    description: 'Enhance photos, sharpen details, reduce blur, and upscale images up to 4x with a free online photo enhancement tool.',
+  },
+  '/tools/photo-editor': {
+    title: 'Free Online Photo Editor: Crop, Rotate & Adjust | Pixel Studio',
+    description: 'Edit photos online for free. Crop, rotate, apply filters, add text, adjust colors, and export without watermarks or sign-up.',
+  },
+  '/tools/passport-photo-maker': {
+    title: 'Passport Size Photo Maker Online Free | Pixel Studio',
+    description: 'Create passport and visa photos online with country-specific sizes, background options, and printable photo sheets. Free passport photo maker.',
+  },
+  '/tools/bulk-image-editor': {
+    title: 'Bulk Image Resizer & Compressor Online | Pixel Studio',
+    description: 'Resize and compress multiple images in one batch, then download your processed files together as a ZIP. Free bulk image tools.',
+  },
+  '/tools/social-media-image-maker': {
+    title: 'Social Media Image Maker: Post & Cover Sizes | Pixel Studio',
+    description: 'Create correctly sized images for Instagram, Facebook, YouTube, TikTok, LinkedIn, Pinterest, and other social platforms.',
+  },
+  '/tools/image-to-pdf': {
+    title: 'JPG to PDF Converter Online Free | Pixel Studio',
+    description: 'Convert JPG, PNG, and other images into a PDF online. Combine multiple photos into one document for free.',
+  },
+  '/tools/pdf-to-jpg': {
+    title: 'PDF to JPG Converter Online Free | Pixel Studio',
+    description: 'Convert PDF pages into JPG or PNG images online. Extract clear images from PDF documents with a free browser-based tool.',
+  },
+  '/tools/image-to-text': {
+    title: 'Image to Text Converter (OCR) Online Free | Pixel Studio',
+    description: 'Extract editable text from photos, screenshots, and scanned images with an online OCR text reader. Free and easy to use.',
+  },
+  '/tools/image-metadata-viewer': {
+    title: 'Image Metadata Viewer & EXIF Remover | Pixel Studio',
+    description: 'View image metadata and EXIF camera details, inspect GPS information, and remove private location metadata from photos.',
+  },
+  '/tools/image-color-tools': {
+    title: 'Image Color Tools, QR & Barcode Utilities | Pixel Studio',
+    description: 'Use free image utilities including color tools, QR code and barcode helpers, Base64 tools, and favicon utilities.',
   },
   '/history': {
-    title: 'Temporary Browser History – Pixel Studio',
-    description: 'View and re-download your recent local edits stored temporarily for 24 hours in IndexedDB.',
+    title: 'Temporary Image Editing History | Pixel Studio',
+    description: 'View recent image edits stored temporarily in your browser. Your local history is private and is not a public gallery.',
+    robots: 'noindex, nofollow',
   },
   '/about': {
-    title: 'About Pixel Studio – Privacy-First Image Platform',
-    description: 'Learn how Pixel Studio processes images locally in your browser without accounts, subscriptions, or server uploads.',
+    title: 'About Pixel Studio: Free Privacy-First Image Tools',
+    description: 'Learn about Pixel Studio, a free online image editing workspace for private, browser-based photo processing without sign-up.',
   },
   '/privacy': {
-    title: 'Privacy Policy – Pixel Studio',
-    description: 'Zero permanent image storage, zero user accounts, and 100% browser-first local image processing.',
+    title: 'Privacy Policy | Pixel Studio',
+    description: 'Read the Pixel Studio privacy policy and learn how browser-based image processing and temporary local history work.',
   },
   '/terms': {
-    title: 'Terms of Use – Pixel Studio',
-    description: 'Terms and acceptable use guidelines for Pixel Studio free image editing tools.',
+    title: 'Terms of Use | Pixel Studio',
+    description: 'Read the terms and acceptable-use guidelines for Pixel Studio free online image editing and conversion tools.',
   },
   '/faq': {
-    title: 'FAQ – Pixel Studio',
-    description: 'Answers about local image compression, AI background removal, passport dimensions, and temporary history.',
+    title: 'Image Editing Tools FAQ | Pixel Studio',
+    description: 'Find answers about image compression, target KB sizes, background removal, photo resizing, passport photos, and PDF tools.',
   },
   '/contact': {
-    title: 'Contact & Support – Pixel Studio',
-    description: 'Get help, report format issues, or review technical documentation for Pixel Studio.',
+    title: 'Contact & Support | Pixel Studio',
+    description: 'Get help with Pixel Studio image editing tools, report a problem, and find support for supported image and document formats.',
   },
 };
 
@@ -110,20 +172,65 @@ export const StudioProvider: React.FC<{children: React.ReactNode}> = ({children}
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // Update SEO document title & description dynamically per route
+  // Keep search and social metadata aligned with the current canonical route.
   useEffect(() => {
-    const toolMatch = TOOL_CATALOGUE.find((item) => item.route === route);
-    const meta = toolMatch
-      ? {
-          title: `${toolMatch.title} – Free Online Tool | Pixel Studio`,
-          description: toolMatch.description,
-        }
-      : STATIC_ROUTE_META[route] || STATIC_ROUTE_META['/'];
+    const meta = ROUTE_META[route] || ROUTE_META['/'];
+    const canonicalUrl = `${SITE_URL}${route === '/' ? '/' : route}`;
+    const setMeta = (selector: string, attribute: string, value: string) => {
+      let element = document.head.querySelector<HTMLMetaElement>(selector);
+      if (!element) {
+        element = document.createElement('meta');
+        const [key, name] = selector.match(/\[(name|property)="([^"]+)"\]/)?.slice(1) || [];
+        if (key && name) element.setAttribute(key, name);
+        document.head.appendChild(element);
+      }
+      element.setAttribute(attribute, value);
+    };
 
     document.title = meta.title;
-    const descEl = document.querySelector('meta[name="description"]');
-    if (descEl) descEl.setAttribute('content', meta.description);
-  }, [route]);
+    document.documentElement.lang = language === 'bn' ? 'bn' : 'en';
+    setMeta('meta[name="description"]', 'content', meta.description);
+    setMeta('meta[name="robots"]', 'content', meta.robots || 'index, follow');
+    setMeta('meta[property="og:title"]', 'content', meta.title);
+    setMeta('meta[property="og:description"]', 'content', meta.description);
+    setMeta('meta[property="og:type"]', 'content', 'website');
+    setMeta('meta[property="og:site_name"]', 'content', 'Pixel Studio');
+    setMeta('meta[property="og:image"]', 'content', `${SITE_URL}/src/assets/images/hero_studio_showcase_1797271890584.jpg`);
+    setMeta('meta[property="og:image:alt"]', 'content', 'Pixel Studio online image editing tools');
+    setMeta('meta[property="og:url"]', 'content', canonicalUrl);
+    setMeta('meta[name="twitter:card"]', 'content', 'summary_large_image');
+    setMeta('meta[name="twitter:image"]', 'content', `${SITE_URL}/src/assets/images/hero_studio_showcase_1797271890584.jpg`);
+    setMeta('meta[name="twitter:title"]', 'content', meta.title);
+    setMeta('meta[name="twitter:description"]', 'content', meta.description);
+
+    let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.rel = 'canonical';
+      document.head.appendChild(canonical);
+    }
+    canonical.href = canonicalUrl;
+
+    const structuredData = {
+      '@context': 'https://schema.org',
+      '@type': 'WebApplication',
+      name: 'Pixel Studio',
+      url: canonicalUrl,
+      applicationCategory: 'MultimediaApplication',
+      operatingSystem: 'Any',
+      description: meta.description,
+      isAccessibleForFree: true,
+      offers: {'@type': 'Offer', price: '0', priceCurrency: 'USD'},
+    };
+    let schema = document.querySelector<HTMLScriptElement>('#route-structured-data');
+    if (!schema) {
+      schema = document.createElement('script');
+      schema.id = 'route-structured-data';
+      schema.type = 'application/ld+json';
+      document.head.appendChild(schema);
+    }
+    schema.textContent = JSON.stringify(structuredData);
+  }, [route, language]);
 
   const setLanguage = useCallback((lang: Language) => {
     setLanguageState(lang);

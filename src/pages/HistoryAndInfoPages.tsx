@@ -182,12 +182,12 @@ export const InfoPage: React.FC<{page: 'about' | 'privacy' | 'terms' | 'faq' | '
       points: isBn
         ? [
             {label: 'সার্ভারে ছবি আপলোড হয় না', text: 'আপনার কোনো ছবি বা ডকুমেন্ট স্থায়ীভাবে কোনো সার্ভারে সংরক্ষণ করা হয় না।'},
-            {label: 'কোনো ট্র্যাকিং নেই', text: 'লগইন, ইউজার প্রোফাইল বা বিজ্ঞাপনের ট্র্যাকার ব্যবহার করা হয় না।'},
+            {label: 'বিজ্ঞাপন ও তৃতীয় পক্ষের সেবা', text: 'ছবি সম্পাদনার জন্য অ্যাকাউন্ট প্রয়োজন হয় না এবং ফাইল স্থায়ী ক্লাউড স্টোরেজে আপলোড করা হয় না। বিজ্ঞাপন বা অ্যানালিটিক্স চালু করা হলে Google-এর মতো সেবা কুকি বা অনুরূপ প্রযুক্তি ব্যবহার করে বিজ্ঞাপন দেখাতে, পরিমাপ করতে বা প্রযোজ্য ক্ষেত্রে ব্যক্তিগতকরণ করতে পারে। সাইট ব্যবহারের আগে ব্রাউজার ও সম্মতি-সংক্রান্ত পছন্দ পর্যালোচনা করুন।'},
             {label: 'প্রাইভেট মোড', text: 'চাইলে উপরের প্রাইভেট মোড চালু করে অস্থায়ী হিস্ট্রিও পুরোপুরি বন্ধ রাখতে পারবেন।'},
           ]
         : [
             {label: 'Zero Server Uploads', text: 'Your photos and documents stay in browser memory and are never uploaded to cloud storage.'},
-            {label: 'No Accounts or Tracking', text: 'No sign-up, user tracking, or third-party data sharing.'},
+            {label: 'Advertising and Third-Party Services', text: 'The image editor does not require an account and does not upload files to permanent cloud storage. If advertising or analytics services are enabled, providers such as Google may use cookies or similar technologies to deliver, measure, and personalize ads where permitted. Review your browser and consent choices before using the site.'},
             {label: 'Private Mode Switch', text: 'Turn on Private Mode anytime to pause 24-hour local browser history.'},
           ],
     },

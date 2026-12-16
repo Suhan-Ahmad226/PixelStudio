@@ -355,7 +355,7 @@ export const TOOL_CATALOGUE: ToolDefinition[] = [
   },
   {
     id: 'image-enhancer',
-    route: '/tools/image-enhancer',
+    route: '/tools/ai-photo-enhancer',
     category: 'optimize',
     title: 'Image Enhancer',
     titleBn: 'ইমেজ এনহ্যান্সার',
@@ -367,7 +367,7 @@ export const TOOL_CATALOGUE: ToolDefinition[] = [
   },
   {
     id: 'bulk-processor',
-    route: '/tools/bulk-processor',
+    route: '/tools/bulk-image-editor',
     category: 'optimize',
     title: 'Bulk Studio',
     titleBn: 'বাল্ক প্রসেসিং',
@@ -377,7 +377,7 @@ export const TOOL_CATALOGUE: ToolDefinition[] = [
   },
   {
     id: 'social-media-maker',
-    route: '/tools/social-media-maker',
+    route: '/tools/social-media-image-maker',
     category: 'create',
     title: 'Social Templates',
     titleBn: 'সোশ্যাল মিডিয়া সাইজ',
@@ -397,7 +397,7 @@ export const TOOL_CATALOGUE: ToolDefinition[] = [
   },
   {
     id: 'pdf-to-image',
-    route: '/tools/pdf-to-image',
+    route: '/tools/pdf-to-jpg',
     category: 'convert',
     title: 'PDF to Image',
     titleBn: 'PDF থেকে ইমেজ',
@@ -407,7 +407,7 @@ export const TOOL_CATALOGUE: ToolDefinition[] = [
   },
   {
     id: 'ocr',
-    route: '/tools/ocr',
+    route: '/tools/image-to-text',
     category: 'utilities',
     title: 'OCR Text Reader',
     titleBn: 'ছবি থেকে লেখা (OCR)',
@@ -417,7 +417,7 @@ export const TOOL_CATALOGUE: ToolDefinition[] = [
   },
   {
     id: 'metadata',
-    route: '/tools/metadata',
+    route: '/tools/image-metadata-viewer',
     category: 'utilities',
     title: 'EXIF Privacy Cleaner',
     titleBn: 'মেটাডেটা ও EXIF',
@@ -427,7 +427,7 @@ export const TOOL_CATALOGUE: ToolDefinition[] = [
   },
   {
     id: 'utilities',
-    route: '/tools/utilities',
+    route: '/tools/image-color-tools',
     category: 'utilities',
     title: 'Color, QR & Utilities',
     titleBn: 'কালার, QR ও ইউটিলিটি',
