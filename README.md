@@ -67,10 +67,10 @@ Deploy the Vite production output in `dist/` to any static hosting provider. Con
 
 AdSense is optional and must remain disabled until the site is approved and real ad-unit IDs are available.
 
-1. Add the real publisher ID to \`VITE_ADSENSE_CLIENT_ID\` (format: \`ca-pub-XXXXXXXXXXXXXXXX\`).
-2. Add the numeric ad-unit slot IDs to \`VITE_ADSENSE_TOOL_SLOT_ID\` and \`VITE_ADSENSE_CONTENT_SLOT_ID\`.
-3. Set these public build-time variables in the Vercel project and trigger a fresh production build. Do not put private credentials in \`VITE_*\` variables.
-4. Add the publisher's real \`ads.txt\` record only after AdSense provides the exact publisher ID and relationship details. Never publish a placeholder record.
+1. Add the real publisher ID to `VITE_ADSENSE_CLIENT_ID` (format: `ca-pub-XXXXXXXXXXXXXXXX`).
+2. Add the numeric ad-unit slot IDs to `VITE_ADSENSE_TOOL_SLOT_ID` and `VITE_ADSENSE_CONTENT_SLOT_ID`.
+3. Set these public build-time variables in the Vercel project and trigger a fresh production build. Do not put private credentials in `VITE_*` variables.
+4. Add the publisher's real `ads.txt` record only after AdSense provides the exact publisher ID and relationship details. Never publish a placeholder record.
 5. Review the Privacy Policy and the advertising providers configured in the AdSense account. For personalized ads shown to users in the EEA, UK or Switzerland, configure a Google-certified CMP integrated with the IAB TCF as required by Google's policy.
 6. Keep ad placements clearly labelled, separated from tool controls, and responsive on mobile. Do not encourage users to click ads.
 
