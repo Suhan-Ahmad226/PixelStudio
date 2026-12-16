@@ -207,7 +207,7 @@ function buildHtml(template, page) {
     ['meta[property="og:url"]','property','og:url',canonical || `${SITE}/404.html`],
     ['meta[property="og:image"]','property','og:image',OG_IMAGE],
     ['meta[property="og:image:alt"]','property','og:image:alt','BGPic free online image editing tools'],
-    ['meta[name="twitter:card"]','name','twitter:card','summary_large_image'],
+    ['meta[name="twitter:card"]','name','twitter:card','summary'],
     ['meta[name="twitter:title"]','name','twitter:title',page.title],
     ['meta[name="twitter:description"]','name','twitter:description',page.description],
     ['meta[name="twitter:image"]','name','twitter:image',OG_IMAGE]
