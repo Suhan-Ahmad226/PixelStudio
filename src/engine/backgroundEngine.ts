@@ -340,8 +340,8 @@ export async function runLocalAiBackgroundRemoval(
 
     onProgress?.({stage: 'Refining edges...', progress: 97});
 
-    const widthMatch = /width=(\\d+)/.exec(resultBlob.type);
-    const heightMatch = /height=(\\d+)/.exec(resultBlob.type);
+    const widthMatch = /width=(\d+)/.exec(resultBlob.type);
+    const heightMatch = /height=(\d+)/.exec(resultBlob.type);
     const maskW = widthMatch ? Number(widthMatch[1]) : INFER_DIM;
     const maskH = heightMatch ? Number(heightMatch[1]) : INFER_DIM;
 
