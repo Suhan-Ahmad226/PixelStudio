@@ -1,4 +1,4 @@
-import React, {Suspense, lazy} from 'react';
+import React, {Suspense, lazy, useEffect} from 'react';
 import {AlertCircle, X} from 'lucide-react';
 import {Analytics} from '@vercel/analytics/react';
 import {SpeedInsights} from '@vercel/speed-insights/react';
@@ -11,6 +11,7 @@ import {HomePage} from './pages/HomePage';
 import {NotFoundPage} from './pages/NotFoundPage';
 import {ToolSeoContent} from './components/ToolSeoContent';
 import {AdSenseProvider} from './components/ads/AdSenseProvider';
+import {trackPageView, trackToolPageView} from './utils/googleAnalytics';
 
 const UniversalEditor = lazy(() =>
   import('./components/UniversalEditor').then((m) => ({default: m.UniversalEditor}))
@@ -88,6 +89,11 @@ class RouteErrorBoundary extends React.Component<{children: React.ReactNode; rou
 
 const AppRouter: React.FC = () => {
   const {route, isKnownRoute, globalError, clearGlobalError} = useStudio();
+
+  useEffect(() => {
+    trackPageView(route, document.title);
+    trackToolPageView(route);
+  }, [route]);
 
   const renderRoute = () => {
     switch (route) {
