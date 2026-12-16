@@ -228,7 +228,7 @@ const GUIDE_DETAILS: Record<string, {bestFor: string; prepare: string[]; tips: s
 export const ToolSeoContent: React.FC<ToolSeoContentProps> = ({route}) => {
   const {navigate, t} = useStudio();
   const content = CONTENT[route];
-  const pageSeo = SEO_PAGES[route];
+  const pageSeo = (SEO_PAGES as Record<string, {h1: string; intro: string}>)[route];
   const examples = (SEO_EXAMPLES as Record<string, string[] | undefined>)[route];
   if (!content || !pageSeo) return null;
 
@@ -238,7 +238,7 @@ export const ToolSeoContent: React.FC<ToolSeoContentProps> = ({route}) => {
         items={[
           {label: t.nav.home, href: '/'},
           {label: t.nav.tools, href: '/tools'},
-          {label: content.heading},
+          {label: pageSeo?.h1 || 'Tool'},
         ]}
         className="mb-3"
       />
