@@ -128,7 +128,7 @@ const GUIDE_SECTIONS = {
     {heading:'Third parties and liability', text:'Third-party features, analytics and ads are governed by their providers’ terms and privacy policies. To the extent permitted by applicable law, Pixel Studio does not guarantee uninterrupted service or specific processing results.'},
   ],
   '/faq': [
-    {heading:'Do I need an account?', text:'No account or subscription is required. Open a tool, add a file, adjust the available settings and choose Export or Download.'},
+    {heading:'Do I need an account to use Pixel Studio?', text:'No account or subscription is required. Open a tool from the Tools page, add a file and use the available settings.'},
     {heading:'What are the general image limits?', text:'The general image validation limit is 50MB per file, 12,000 pixels per dimension and 32 megapixels total. Individual tools may apply stricter limits.'},
     {heading:'What are the batch and PDF limits?', text:'Bulk processing is limited to 50 files and 100MB total per batch. PDF-to-image processing is limited to 30 pages and 100MB input/output.'},
     {heading:'Why might a target KB size not be reached?', text:'The achievable size depends on image dimensions, format and visual complexity. Try JPG or WebP for photographs, or reduce dimensions if the target is strict.'},
@@ -143,7 +143,7 @@ const GUIDE_SECTIONS = {
 };
 
 const FAQ_STRUCTURED_DATA = [
-  ['Do I need an account to use Pixel Studio?', 'No account or subscription is required. Open a tool, add a file, adjust its settings and choose Export or Download.'],
+  ['Do I need an account to use Pixel Studio?', 'No account or subscription is required. Open a tool from the Tools page, add a file and use the available settings.'],
   ['What are the general image processing limits?', 'The general image validation limit is 50MB per file, 12,000 pixels per dimension and 32 megapixels total. Individual tools may apply stricter limits.'],
   ['What are the bulk processing and PDF limits?', 'Bulk processing is limited to 50 files and 100MB total per batch. PDF-to-image processing is limited to 30 pages and 100MB input/output.'],
   ['Why might an image not reach the exact target KB size?', 'The achievable size depends on dimensions, format and image complexity. Try JPG or WebP for photographs, or reduce image dimensions if the target is strict.'],
