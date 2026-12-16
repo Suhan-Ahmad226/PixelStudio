@@ -53,6 +53,16 @@ for (const route of routes) {
   if (canonical !== `${SITE}${route === '/' ? '/' : route}`) failures.push(`${route}: missing or incorrect canonical`);
   if (!h1) failures.push(`${route}: missing prerendered H1`);
   if (!html.includes('application/ld+json')) failures.push(`${route}: missing JSON-LD structured data`);
+  if (route.startsWith('/tools/') || ['/about', '/privacy', '/terms', '/faq', '/contact'].includes(route)) {
+    if (!html.includes('class="guide-details"')) failures.push(\`${route}: missing prerendered detailed guide or policy content\`);
+    const guideSections = [...html.matchAll(/<section>/g)].length;
+    if (guideSections < 2) failures.push(\`${route}: expected at least two detailed content sections\`);
+    const visibleText = html.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    if (visibleText.length < 900) failures.push(\`${route}: prerendered page content is too short (${visibleText.length} characters)\`);
+  }
+  if (!/property="og:title"/i.test(html) || !/property="og:description"/i.test(html)) failures.push(\`${route}: missing Open Graph title or description\`);
+  if (!/name="twitter:card"/i.test(html)) failures.push(\`${route}: missing Twitter card metadata\`);
+
   if (titles.has(title)) failures.push(`${route}: duplicate title with ${titles.get(title)}`);
   titles.set(title, route);
 
