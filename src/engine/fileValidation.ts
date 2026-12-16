@@ -43,34 +43,96 @@ export function stripExtension(name: string): string {
   return name.replace(/\.[^.]+$/, '') || 'pixel-studio-image';
 }
 
+/**
+ * Sanitizes SVG using a restrictive policy before it is ever decoded or previewed.
+ * Active content, embedded documents/media, CSS and non-fragment resource references
+ * are removed. Internal fragment references (for example, url(#gradient)) remain.
+ */
 export function sanitizeSvgContent(svgText: string): {safe: boolean; sanitized: string; reason?: string} {
-  if (!/<svg[\s>]/i.test(svgText)) {
-    return {safe: false, sanitized: '', reason: 'Invalid SVG root element.'};
+  if (!svgText || /<!DOCTYPE|<!ENTITY/i.test(svgText)) {
+    return {safe: false, sanitized: '', reason: 'SVG document types and entities are not allowed.'};
   }
+
   const parser = new DOMParser();
   const doc = parser.parseFromString(svgText, 'image/svg+xml');
-  const parseError = doc.querySelector('parsererror');
-  if (parseError) {
-    return {safe: false, sanitized: '', reason: 'Malformed SVG markup.'};
+  const root = doc.documentElement;
+
+  if (
+    !root ||
+    root.localName.toLowerCase() !== 'svg' ||
+    root.namespaceURI !== 'http://www.w3.org/2000/svg' ||
+    doc.querySelector('parsererror')
+  ) {
+    return {safe: false, sanitized: '', reason: 'Invalid or malformed SVG document.'};
   }
-  const blockedTags = ['script', 'foreignObject', 'iframe', 'object', 'embed', 'link', 'meta'];
+
+  // These elements can execute code, embed active documents, load remote resources,
+  // or change the document after sanitization.
+  const blockedTags = [
+    'script',
+    'foreignObject',
+    'iframe',
+    'object',
+    'embed',
+    'link',
+    'meta',
+    'style',
+    'image',
+    'feImage',
+    'audio',
+    'video',
+    'animate',
+    'animateMotion',
+    'animateTransform',
+    'set',
+  ];
   for (const tag of blockedTags) {
-    doc.querySelectorAll(tag).forEach((el) => el.remove());
+    doc.querySelectorAll(tag).forEach((element) => element.remove());
   }
-  const allElements = doc.querySelectorAll('*');
-  allElements.forEach((el) => {
-    for (const attr of Array.from(el.attributes)) {
-      const name = attr.name.toLowerCase();
-      const val = attr.value.trim().toLowerCase();
-      if (name.startsWith('on')) {
-        el.removeAttribute(attr.name);
-      } else if ((name === 'href' || name === 'xlink:href' || name === 'src') && (val.startsWith('javascript:') || val.startsWith('data:text/html'))) {
-        el.removeAttribute(attr.name);
+
+  doc.querySelectorAll('*').forEach((element) => {
+    for (const attribute of Array.from(element.attributes)) {
+      const name = attribute.name.toLowerCase();
+      const value = attribute.value.trim();
+
+      // Remove event handlers, inline CSS, XML base overrides and active URL attributes.
+      if (
+        name.startsWith('on') ||
+        name === 'style' ||
+        name === 'xml:base' ||
+        name === 'src' ||
+        name === 'formaction'
+      ) {
+        element.removeAttribute(attribute.name);
+        continue;
+      }
+
+      if (name === 'href' || name === 'xlink:href') {
+        // Only same-document references are retained. Data URLs and remote URLs are rejected.
+        if (!value.startsWith('#')) element.removeAttribute(attribute.name);
+        continue;
+      }
+
+      // SVG presentation attributes may contain CSS url(). Keep only local fragment URLs.
+      const urlPattern = /url\(\s*(['"]?)(.*?)\1\s*\)/gi;
+      let match: RegExpExecArray | null;
+      while ((match = urlPattern.exec(value)) !== null) {
+        if (!match[2].trim().startsWith('#')) {
+          element.removeAttribute(attribute.name);
+          break;
+        }
+      }
+
+      if (/javascript\s*:|vbscript\s*:|data\s*:\s*text\/html/i.test(value)) {
+        element.removeAttribute(attribute.name);
       }
     }
   });
-  const serializer = new XMLSerializer();
-  return {safe: true, sanitized: serializer.serializeToString(doc.documentElement)};
+
+  return {
+    safe: true,
+    sanitized: new XMLSerializer().serializeToString(root),
+  };
 }
 
 function matchBytes(bytes: Uint8Array, offset: number, sig: number[]): boolean {
@@ -98,8 +160,8 @@ export async function validateImageFile(file: File, allowPdf = false): Promise<F
   const headerBuf = await file.slice(0, 64).arrayBuffer();
   const bytes = new Uint8Array(headerBuf);
 
-  // Magic-byte signature detection
-  let detectedMime = file.type || '';
+  // Detect the actual format from its signature instead of trusting the filename.
+  let detectedMime = '';
   if (matchBytes(bytes, 0, [0xff, 0xd8, 0xff])) detectedMime = 'image/jpeg';
   else if (matchBytes(bytes, 0, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) detectedMime = 'image/png';
   else if (matchBytes(bytes, 0, [0x47, 0x49, 0x46, 0x38])) detectedMime = 'image/gif';
@@ -114,9 +176,21 @@ export async function validateImageFile(file: File, allowPdf = false): Promise<F
     else if (['heic', 'heix', 'hevc', 'mif1'].includes(brand)) detectedMime = 'image/heic';
   } else {
     const headText = new TextDecoder().decode(bytes).trim().toLowerCase();
-    if (headText.startsWith('<svg') || headText.startsWith('<?xml') || ext === 'svg') {
-      detectedMime = 'image/svg+xml';
-    }
+    if (headText.startsWith('<svg') || headText.startsWith('<?xml')) detectedMime = 'image/svg+xml';
+  }
+
+  // HEIC/HEIF containers can use different compatible brands.
+  if (!detectedMime && ['heic', 'heif'].includes(ext) && file.type.toLowerCase().includes('heic')) {
+    detectedMime = 'image/heic';
+  }
+
+  if (!detectedMime) {
+    return {
+      valid: false,
+      detectedMime: file.type || '',
+      errorCode: 'CORRUPTED_SIGNATURE',
+      errorMessage: 'The file content does not match a supported image format. Please choose a valid image file.',
+    };
   }
 
   if (detectedMime === 'application/pdf' && !allowPdf) {
@@ -128,15 +202,14 @@ export async function validateImageFile(file: File, allowPdf = false): Promise<F
     };
   }
 
-  const isSupportedMime =
-    detectedMime.startsWith('image/') || (allowPdf && detectedMime === 'application/pdf') || SUPPORTED_EXTENSIONS.has(ext);
+  if (detectedMime === 'application/pdf' && allowPdf) return {valid: true, detectedMime};
 
-  if (!isSupportedMime) {
+  if (!detectedMime.startsWith('image/') || !SUPPORTED_EXTENSIONS.has(ext)) {
     return {
       valid: false,
       detectedMime,
       errorCode: 'UNSUPPORTED_FORMAT',
-      errorMessage: `Unsupported file format (${ext || file.type || 'unknown'}). Please upload JPG, PNG, WebP, AVIF, GIF, BMP, ICO, or SVG.`,
+      errorMessage: `Unsupported or mismatched file format (${ext || file.type || 'unknown'}). Please upload a supported image file.`,
     };
   }
 
