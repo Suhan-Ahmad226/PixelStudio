@@ -6,6 +6,7 @@ import {getExtensionForFormat} from '../engine/encoders';
 import {clearAllTemporaryHistory, deleteHistoryRecord, getTemporaryHistory} from '../engine/historyDb';
 import {HistoryRecord, OutputFormat} from '../types/studio';
 import {LazyImage} from '../components/LoadingPrimitives';
+import {AdSenseSlot} from '../components/AdSenseSlot';
 
 export const HistoryPage: React.FC = () => {
   const {t, privacyMode, setPrivacyMode} = useStudio();
@@ -187,7 +188,7 @@ export const InfoPage: React.FC<{page: 'about' | 'privacy' | 'terms' | 'faq' | '
       ],
     },
     privacy: isBn ? {
-      title: 'Privacy Policy',
+      title: 'প্রাইভেসি নীতি',
       intro: 'এই নীতিতে Pixel Studio ব্যবহার করার সময় ফাইল, ব্রাউজার স্টোরেজ, অ্যানালিটিক্স এবং বিজ্ঞাপন-সংক্রান্ত তথ্য কীভাবে বিবেচিত হয় তা ব্যাখ্যা করা হয়েছে।',
       sections: [
         {title:'১. ছবি ও ডকুমেন্ট প্রসেসিং', paragraphs:['Pixel Studio-এর অধিকাংশ সাধারণ এডিটিং কাজ ব্রাউজারেই সম্পন্ন হয়। তবে সব ফিচারের ডেটা প্রবাহ এক নয়: কিছু ফিচার মডেল বা ভাষার ডেটা ডাউনলোড করতে পারে এবং নির্বাচিত ঐচ্ছিক ফিচার তৃতীয় পক্ষের API বা সেবা ব্যবহার করতে পারে। কোনো ফিচার ব্যবহারের আগে তার নিজস্ব নির্দেশনা দেখুন।','Pixel Studio-তে ফাইল আপলোড বা প্রসেসিংয়ের কোনো নির্দিষ্ট ফিচার যদি তৃতীয় পক্ষের সেবা ব্যবহার করে, সেই সেবার নিজস্ব নীতি প্রযোজ্য হতে পারে। সংবেদনশীল বা গোপনীয় ফাইল ব্যবহারের আগে এ বিষয়টি বিবেচনা করুন।']},
@@ -214,7 +215,7 @@ export const InfoPage: React.FC<{page: 'about' | 'privacy' | 'terms' | 'faq' | '
       ],
     },
     terms: isBn ? {
-      title: 'Terms of Use',
+      title: 'ব্যবহারের শর্তাবলী',
       intro: 'Pixel Studio ব্যবহার করার মাধ্যমে আপনি নিচের শর্তগুলো মেনে চলতে সম্মত হচ্ছেন। কোনো শর্তে সম্মত না হলে সংশ্লিষ্ট সেবা ব্যবহার বন্ধ রাখুন।',
       sections: [
         {title:'১. সেবার ব্যবহার', paragraphs:['Pixel Studio ব্যক্তিগত, শিক্ষামূলক এবং বৈধ বাণিজ্যিক কাজে বিনামূল্যে ব্যবহার করা যায়। সেবা অপব্যবহার, আইন ভঙ্গ, অন্যের অধিকার লঙ্ঘন, ক্ষতিকর কোড ছড়ানো বা সাইটের নিরাপত্তা বিঘ্নিত করার জন্য ব্যবহার করা যাবে না।']},
