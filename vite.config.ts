@@ -16,6 +16,15 @@ export default defineConfig(({mode}) => {
       react(),
       tailwindcss(),
       {
+        name: 'inject-google-analytics-head',
+        transformIndexHtml(html) {
+          if (!hasValidGaMeasurementId) return html;
+          const gaScript = `<script async src=\"https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaMeasurementId)}\"></script>`;
+          const gaBootstrap = `<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${gaMeasurementId}',{send_page_view:false});</script>`;
+          return html.replace('</head>', `    ${gaScript}\\n    ${gaBootstrap}\\n  </head>`);
+        },
+      },
+      {
         name: 'inject-adsense-head',
         transformIndexHtml(html) {
           if (!hasRealAdSenseId) {
