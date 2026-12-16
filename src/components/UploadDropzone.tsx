@@ -88,14 +88,7 @@ export const UploadDropzone: React.FC<UploadDropzoneProps> = ({
           }
         }}
         onClick={() => !isDecoding && fileInputRef.current?.click()}
-        role="button"
-        tabIndex={0}
-        onKeyDown={(e) => {
-          if (!isDecoding && (e.key === 'Enter' || e.key === ' ')) {
-            e.preventDefault();
-            fileInputRef.current?.click();
-          }
-        }}
+        role="group"
         aria-label={t.hero.dropHeading}
         className={`group relative cursor-pointer rounded-2xl border-2 border-dashed transition-colors ${
           compact ? 'p-6' : 'p-7 sm:p-9'
