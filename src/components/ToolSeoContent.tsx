@@ -1,6 +1,6 @@
 import React from 'react';
 import {useStudio} from '../context/StudioContext';
-import {SEO_PAGES} from '../data/seoPages.js';
+import {SEO_PAGES, SEO_EXAMPLES} from '../data/seoPages.js';
 import {Breadcrumbs} from './Breadcrumbs';
 import {AdUnit} from './ads/AdUnit';
 
@@ -291,6 +291,15 @@ export const ToolSeoContent: React.FC<ToolSeoContentProps> = ({route}) => {
             </details>
           ))}
         </div>
+
+        {SEO_EXAMPLES[route] && (
+          <section className="mt-7 border-t border-slate-200 pt-6 dark:border-slate-800" aria-labelledby="tool-examples-heading">
+            <h3 id="tool-examples-heading" className="text-base font-semibold text-slate-900 dark:text-white">Practical examples</h3>
+            <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-slate-600 dark:text-slate-300">
+              {SEO_EXAMPLES[route].map((example) => <li key={example}>{example}</li>)}
+            </ul>
+          </section>
+        )}
 
         <section className="mt-7 border-t border-slate-200 pt-6 dark:border-slate-800" aria-labelledby="tool-guide-details">
           <h3 id="tool-guide-details" className="text-base font-semibold text-slate-900 dark:text-white">Detailed user guide</h3>
