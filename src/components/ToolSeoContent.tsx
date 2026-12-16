@@ -1,4 +1,5 @@
 import React from 'react';
+import {AdSenseSlot} from './AdSenseSlot';
 
 interface ToolSeoContentProps {
   route: string;
@@ -183,6 +184,8 @@ export const ToolSeoContent: React.FC<ToolSeoContentProps> = ({route}) => {
             </details>
           ))}
         </div>
+
+        <AdSenseSlot slot={import.meta.env.VITE_ADSENSE_TOOL_SLOT_ID as string | undefined} />
 
         <nav className="mt-6 flex flex-wrap gap-x-4 gap-y-2 border-t border-slate-200 pt-4 text-sm dark:border-slate-800" aria-label="Related image tools">
           {content.related.map((link) => (
