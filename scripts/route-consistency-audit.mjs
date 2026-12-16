@@ -69,7 +69,7 @@ function walk(directory) {
 const knownNavigationTargets = new Set([...appRoutes, ...redirectSources, ...redirectTargets]);
 for (const file of walk(path.join(root, 'src'))) {
   const source = fs.readFileSync(file, 'utf8');
-  const targets = captureAll(source, /(['"`])(\/tools\/[a-z0-9/_-]+)\1/g);
+  const targets = [...source.matchAll(/(['"`])(\/tools\/[a-z0-9/_-]+)\1/g)].map((match) => match[2]);
   for (const target of targets) {
     if (!knownNavigationTargets.has(target)) {
       failures.push(`${path.relative(root, file)}: navigation points to an unknown tool route ${target}`);
