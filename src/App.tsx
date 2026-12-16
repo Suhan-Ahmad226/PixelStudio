@@ -100,25 +100,25 @@ const AppRouter: React.FC = () => {
         return <UniversalEditor titleOverride="Target KB Image Compressor" />;
       case '/tools/image-converter':
         return <UniversalEditor titleOverride="Image Format Converter" />;
-      case '/tools/image-enhancer':
+      case '/tools/ai-photo-enhancer':
         return <UniversalEditor titleOverride="Image Enhancer & Upscaler" />;
       case '/tools/photo-editor':
         return <UniversalEditor titleOverride="Photo Editor" />;
       case '/tools/passport-photo-maker':
         return <PassportMakerPage />;
-      case '/tools/bulk-processor':
+      case '/tools/bulk-image-editor':
         return <BulkProcessorPage />;
-      case '/tools/social-media-maker':
+      case '/tools/social-media-image-maker':
         return <SocialMediaPage />;
       case '/tools/image-to-pdf':
         return <PdfToolsPage initialMode="img-to-pdf" />;
-      case '/tools/pdf-to-image':
+      case '/tools/pdf-to-jpg':
         return <PdfToolsPage initialMode="pdf-to-img" />;
-      case '/tools/ocr':
+      case '/tools/image-to-text':
         return <OcrMetadataUtilitiesPage initialTab="ocr" />;
-      case '/tools/metadata':
+      case '/tools/image-metadata-viewer':
         return <OcrMetadataUtilitiesPage initialTab="metadata" />;
-      case '/tools/utilities':
+      case '/tools/image-color-tools':
         return <OcrMetadataUtilitiesPage initialTab="color" />;
       case '/history':
         return <HistoryPage />;
