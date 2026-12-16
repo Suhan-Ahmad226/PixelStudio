@@ -71,6 +71,8 @@ export const Navbar: React.FC = () => {
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileOpen}
+            aria-controls="mobile-navigation"
             className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 md:hidden dark:border-slate-800 dark:text-slate-200 dark:hover:bg-slate-900"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -80,7 +82,7 @@ export const Navbar: React.FC = () => {
 
       {mobileOpen && (
         <div className="border-t border-slate-200 bg-white px-4 py-4 md:hidden dark:border-slate-800 dark:bg-slate-950">
-          <nav className="flex flex-col gap-1">
+          <nav id="mobile-navigation" className="flex flex-col gap-1" aria-label="Mobile navigation">
             {navItems.map((item) => (
               <a
                 key={item.path}

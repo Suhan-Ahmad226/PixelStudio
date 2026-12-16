@@ -115,7 +115,7 @@ export const SocialMediaPage: React.FC = () => {
 
       {!activeImage ? (
         <div className="mt-8">
-          <UploadDropzone targetRoute="/tools/social-media-maker" />
+          <UploadDropzone targetRoute="/tools/social-media-image-maker" />
         </div>
       ) : (
         <div className="mt-8 grid gap-8 lg:grid-cols-12">
@@ -151,7 +151,7 @@ export const SocialMediaPage: React.FC = () => {
                     value={width}
                     min={100}
                     max={5000}
-                    onChange={(e) => setWidth(Math.max(100, Number(e.target.value) || 500))}
+                    onChange={(e) => setWidth(Math.min(5000, Math.max(100, Number(e.target.value) || 500)))}
                     className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono-tabular text-sm dark:border-slate-700 dark:bg-slate-800"
                   />
                 </label>
@@ -162,7 +162,7 @@ export const SocialMediaPage: React.FC = () => {
                     value={height}
                     min={100}
                     max={5000}
-                    onChange={(e) => setHeight(Math.max(100, Number(e.target.value) || 500))}
+                    onChange={(e) => setHeight(Math.min(5000, Math.max(100, Number(e.target.value) || 500)))}
                     className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono-tabular text-sm dark:border-slate-700 dark:bg-slate-800"
                   />
                 </label>
@@ -197,6 +197,7 @@ export const SocialMediaPage: React.FC = () => {
                   onChange={(e) => setBgColor(e.target.value)}
                   className="h-8 w-10 cursor-pointer rounded border border-slate-300"
                   title="Background Padding Color"
+                  aria-label="Background padding color"
                 />
               </div>
 
