@@ -29,8 +29,8 @@ for (const route of routes) {
   if (route === '/history' && !/name="robots" content="noindex, nofollow"/i.test(html)) failures.push('/history: must be noindex');
   if (titles.has(title)) failures.push(`${route}: duplicate title with ${titles.get(title)}`);
   titles.set(title, route);
-  for (const image of html.matchAll(/<img\\b[^>]*>/gi)) {
-    if (!/\\balt\\s*=/.test(image[0])) failures.push(`${route}: image missing alt text`);
+  for (const image of html.matchAll(/<img\b[^>]*>/gi)) {
+    if (!/\balt\s*=/.test(image[0])) failures.push(`${route}: image missing alt text`);
   }
 }
 
