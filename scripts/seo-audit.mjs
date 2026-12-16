@@ -55,7 +55,7 @@ for (const route of routes) {
   if (!html.includes('application/ld+json')) failures.push(`${route}: missing JSON-LD structured data`);
   if (route.startsWith('/tools/') || ['/about', '/privacy', '/terms', '/faq', '/contact'].includes(route)) {
     if (!html.includes('class="guide-details"')) failures.push(`${route}: missing prerendered detailed guide or policy content`);
-    const guideSections = [...html.matchAll(/<section>/g)].length;
+    const guideSections = [...html.matchAll(/<section\b/g)].length;
     if (guideSections < 2) failures.push(`${route}: expected at least two detailed content sections`);
     const visibleText = html.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
     if (visibleText.length < 650) failures.push(`${route}: prerendered page content is too short (${visibleText.length} characters)`);
