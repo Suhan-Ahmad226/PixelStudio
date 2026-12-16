@@ -20,7 +20,7 @@ export const AdSenseSlot: React.FC<AdSenseSlotProps> = ({slot, label = 'Advertis
   const pushed = useRef(false);
 
   useEffect(() => {
-    if (!/^ca-pub-\d{16}$/.test(clientId || '') || !/^\d{6,20}$/.test(slot || '') || pushed.current) return;
+    if (!clientId || !/^ca-pub-\d{16}$/.test(clientId) || !/^\d{6,20}$/.test(slot || '') || pushed.current) return;
 
     const scriptId = 'google-adsense-script';
     if (!document.getElementById(scriptId)) {
