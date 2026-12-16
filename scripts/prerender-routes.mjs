@@ -28,7 +28,7 @@ const pages = [
   {path:'/privacy',title:'Privacy Policy | Pixel Studio',description:'Read the Pixel Studio privacy policy and learn how browser-based image processing and temporary local history work.',h1:'Privacy Policy',intro:'Read how image processing, temporary browser history and optional third-party services work. Check this page for the current privacy practices before using the service.',links:[['About','/about'],['Terms of use','/terms'],['Contact','/contact']]},
   {path:'/terms',title:'Terms of Use | Pixel Studio',description:'Read the terms and acceptable-use guidelines for Pixel Studio free online image editing and conversion tools.',h1:'Terms of Use',intro:'These terms explain acceptable use of the online image tools. Users remain responsible for ensuring they have rights to upload, edit and share their files.',links:[['Privacy policy','/privacy'],['Contact','/contact']]},
   {path:'/faq',title:'Image Editing Tools FAQ | Pixel Studio',description:'Find answers about image compression, target KB sizes, background removal, photo resizing, passport photos, and PDF tools.',h1:'Frequently Asked Questions',intro:'Find practical answers about image resizing, compression, format conversion, background removal, passport photos, PDF tools and OCR.',links:[['Image compressor','/tools/image-compressor'],['Image resizer','/tools/image-resizer'],['All tools','/tools']]},
-  {path:'/contact',title:'Contact & Support | Pixel Studio',description:'Get help with Pixel Studio image editing tools, report a problem, and find support for supported image and document formats.',h1:'Contact and Support',intro:'For support, bug reports or questions about image tools, use the contact method published on the live website. Do not include sensitive images or personal information in public reports.',links:[['FAQ','/faq'],['About','/about']]}
+  {path:'/contact',title:'Contact & Support | Pixel Studio',description:'Get help with Pixel Studio image editing tools, report a problem, and find support for supported image and document formats.',h1:'Contact and Support',intro:'For support, bug reports or questions about image tools, use the public Pixel Studio issue tracker. Do not include sensitive images or personal information in public reports.',links:[['FAQ','/faq'],['About','/about'],['GitHub issue tracker','https://github.com/Suhan-Ahmad226/PixelStudio/issues']]}
 ];
 
 
@@ -118,7 +118,7 @@ const GUIDE_SECTIONS = {
     {heading:'Image and document processing', text:'Most ordinary editing tasks run in the browser. Some tools may download model or language data, and selected optional features may use third-party APIs or services. Third-party terms may apply when a feature sends data to a provider.'},
     {heading:'Temporary browser history', text:'Recent history may be stored in IndexedDB on your device for up to 24 hours and is limited to 20 records. Private Mode prevents new history records from being saved. Browser site-data clearing may also remove local history.'},
     {heading:'Local storage and analytics', text:'Theme, language and privacy preferences may be stored locally. The site may use Vercel Analytics and Speed Insights to measure technical usage and performance. Provider privacy terms also apply.'},
-    {heading:'Advertising and cookies', text:'If Google AdSense or another advertising service is enabled and approved, the provider may use cookies or similar technologies, browser or device information and related identifiers to serve, measure and, where permitted, personalize ads. Review Google ad settings and the provider’s privacy information for available controls.'},
+    {heading:'Advertising and cookies', text:'If AdSense is enabled and approved, third-party vendors including Google may use cookies to serve ads based on previous visits to this site or other sites. Providers may use browser or device information and related identifiers to serve, limit, measure and, where permitted, personalize ads. Users can manage Google personalized advertising in Google Ads Settings. Personalized ads for users in the EEA, UK and Switzerland require a Google-certified CMP integrated with the IAB TCF. Configure the appropriate consent setup before serving personalized ads in those regions.'},
     {heading:'Security and contact', text:'Browser-based processing does not remove risks from your device, browser extensions, network or third-party services. No online service can guarantee absolute security. For privacy questions, use the contact method published on the Contact page.'},
   ],
   '/terms': [
@@ -141,6 +141,15 @@ const GUIDE_SECTIONS = {
     {heading:'Before contacting support', text:'Check the file limits, refresh the page, retry in an up-to-date browser and review the FAQ page.'},
   ],
 };
+
+const FAQ_STRUCTURED_DATA = [
+  ['Do I need an account to use Pixel Studio?', 'No account or subscription is required. Open a tool, add a file, adjust its settings and choose Export or Download.'],
+  ['What are the general image processing limits?', 'The general image validation limit is 50MB per file, 12,000 pixels per dimension and 32 megapixels total. Individual tools may apply stricter limits.'],
+  ['What are the bulk processing and PDF limits?', 'Bulk processing is limited to 50 files and 100MB total per batch. PDF-to-image processing is limited to 30 pages and 100MB input/output.'],
+  ['Why might an image not reach the exact target KB size?', 'The achievable size depends on dimensions, format and image complexity. Try JPG or WebP for photographs, or reduce image dimensions if the target is strict.'],
+  ['Does every tool work offline?', 'Not necessarily. Some tools may need to download model or language data, and third-party features require a network connection.'],
+  ['How long is editing history stored?', 'Recent history may remain in browser storage for up to 24 hours and up to 20 records. Enable Private Mode to stop new history records from being saved.'],
+];
 
 const makeGuideSections = (sections = []) => sections.length
   ? '<div class="guide-details">' + sections.map((section) =>
@@ -166,7 +175,8 @@ function buildHtml(template, page) {
     {'@context':'https://schema.org','@type':'BreadcrumbList','itemListElement':breadcrumbs.map((item,index)=>({'@type':'ListItem','position':index+1,'name':item.name,'item':item.url}))}
   ] : [];
   if (canonical && page.path.startsWith('/tools/')) schema.push({'@context':'https://schema.org','@type':'SoftwareApplication','name':page.h1,'applicationCategory':'MultimediaApplication','operatingSystem':'Any','url':canonical,'description':page.description,'isAccessibleForFree':true,'offers':{'@type':'Offer','price':'0','priceCurrency':'USD'}});
-  const faqSchema = page.faqs?.length ? {'@context':'https://schema.org','@type':'FAQPage','mainEntity':page.faqs.map(([q,a])=>({'@type':'Question','name':q,'acceptedAnswer':{'@type':'Answer','text':a}}))} : null;
+  const faqItems = page.faqs?.length ? page.faqs : page.path === '/faq' ? FAQ_STRUCTURED_DATA : [];
+  const faqSchema = faqItems.length ? {'@context':'https://schema.org','@type':'FAQPage','mainEntity':faqItems.map(([q,a])=>({'@type':'Question','name':q,'acceptedAnswer':{'@type':'Answer','text':a}}))} : null;
   if (faqSchema) schema.push(faqSchema);
   const tags = [
     ['meta[name="description"]','name','description',page.description],
