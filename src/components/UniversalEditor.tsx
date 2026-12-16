@@ -846,6 +846,21 @@ export const UniversalEditor: React.FC<{titleOverride?: string}> = ({titleOverri
             onPointerDown={() => setCompareOriginal(true)}
             onPointerUp={() => setCompareOriginal(false)}
             onPointerLeave={() => setCompareOriginal(false)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                setCompareOriginal(true);
+              }
+            }}
+            onKeyUp={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                setCompareOriginal(false);
+              }
+            }}
+            onBlur={() => setCompareOriginal(false)}
+            aria-label="Press and hold to compare with the original image"
+            aria-pressed={compareOriginal}
             className={`inline-flex min-h-[36px] items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium ${
               compareOriginal
                 ? 'border-blue-600 bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
