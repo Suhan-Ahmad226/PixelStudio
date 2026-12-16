@@ -38,14 +38,14 @@ const makeSteps = (steps = []) => steps.length ? `<h2>How to use this tool</h2><
 const makeFaq = (faqs = []) => faqs.length ? `<section aria-labelledby="prerender-faq"><h2 id="prerender-faq">Frequently asked questions</h2>${faqs.map(([q,a]) => `<details><summary>${escapeHtml(q)}</summary><p>${escapeHtml(a)}</p></details>`).join('')}</section>` : '';
 
 function buildHtml(template, page) {
-  const canonical = absolute(page.path);
+  const canonical = page.canonical === false ? null : absolute(page.path);
   const robots = page.noindex ? 'noindex, nofollow' : 'index, follow';
-  const breadcrumbs = page.path === '/' ? [{name:'Home',url:canonical}] : [{name:'Home',url:absolute('/')},{name:page.path.split('/').filter(Boolean).at(-1).replace(/-/g,' '),url:canonical}];
-  const schema = [
+  const breadcrumbs = !canonical ? [] : page.path === '/' ? [{name:'Home',url:canonical}] : [{name:'Home',url:absolute('/')},{name:page.path.split('/').filter(Boolean).at(-1).replace(/-/g,' '),url:canonical}];
+  const schema = canonical ? [
     {'@context':'https://schema.org','@type':'WebPage','name':page.title,'description':page.description,'url':canonical,'inLanguage':'en'},
     {'@context':'https://schema.org','@type':'BreadcrumbList','itemListElement':breadcrumbs.map((item,index)=>({'@type':'ListItem','position':index+1,'name':item.name,'item':item.url}))}
-  ];
-  if (page.path.startsWith('/tools/')) schema.push({'@context':'https://schema.org','@type':'SoftwareApplication','name':page.h1,'applicationCategory':'MultimediaApplication','operatingSystem':'Any','url':canonical,'description':page.description,'isAccessibleForFree':true,'offers':{'@type':'Offer','price':'0','priceCurrency':'USD'}});
+  ] : [];
+  if (canonical && page.path.startsWith('/tools/')) schema.push({'@context':'https://schema.org','@type':'SoftwareApplication','name':page.h1,'applicationCategory':'MultimediaApplication','operatingSystem':'Any','url':canonical,'description':page.description,'isAccessibleForFree':true,'offers':{'@type':'Offer','price':'0','priceCurrency':'USD'}});
   const faqSchema = page.faqs?.length ? {'@context':'https://schema.org','@type':'FAQPage','mainEntity':page.faqs.map(([q,a])=>({'@type':'Question','name':q,'acceptedAnswer':{'@type':'Answer','text':a}}))} : null;
   if (faqSchema) schema.push(faqSchema);
   const tags = [
@@ -55,7 +55,7 @@ function buildHtml(template, page) {
     ['meta[property="og:description"]','property','og:description',page.description],
     ['meta[property="og:type"]','property','og:type','website'],
     ['meta[property="og:site_name"]','property','og:site_name','Pixel Studio'],
-    ['meta[property="og:url"]','property','og:url',canonical],
+    ['meta[property="og:url"]','property','og:url',canonical || `${SITE}/404.html`],
     ['meta[property="og:image"]','property','og:image',OG_IMAGE],
     ['meta[property="og:image:alt"]','property','og:image:alt','Pixel Studio free online image editing tools'],
     ['meta[name="twitter:card"]','name','twitter:card','summary_large_image'],
@@ -69,8 +69,12 @@ function buildHtml(template, page) {
     const element = `<meta ${attr}="${key}" content="${escapeHtml(value)}" />`;
     html = re.test(html) ? html.replace(re, element) : html.replace('</head>', `  ${element}\n  </head>`);
   }
-  const canonicalTag = `<link rel="canonical" href="${escapeHtml(canonical)}" />`;
-  html = /<link[^>]+rel=["']canonical["']/i.test(html) ? html.replace(/<link[^>]+rel=["']canonical["'][^>]*>/i, canonicalTag) : html.replace('</head>', `  ${canonicalTag}\n  </head>`);
+  const canonicalTag = canonical ? `<link rel="canonical" href="${escapeHtml(canonical)}" />` : '';
+  if (canonical) {
+    html = /<link[^>]+rel=["']canonical["']/i.test(html) ? html.replace(/<link[^>]+rel=["']canonical["'][^>]*>/i, canonicalTag) : html.replace('</head>', `  ${canonicalTag}\n  </head>`);
+  } else {
+    html = html.replace(/<link[^>]+rel=["']canonical["'][^>]*>/i, '');
+  }
   const jsonLd = schema.map((item) => `<script type="application/ld+json">${JSON.stringify(item).replace(/</g,'\\u003c')}</script>`).join('\n    ');
   html = html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/i, '');
   html = html.replace('</head>', `  ${jsonLd}\n  </head>`);
@@ -87,4 +91,16 @@ for (const page of pages) {
   fs.mkdirSync(path.dirname(output), {recursive:true});
   fs.writeFileSync(output, buildHtml(template, page));
 }
-console.log(`Pre-rendered ${pages.length} route HTML files.`);
+
+const notFoundPage = {
+  path: '/404.html',
+  canonical: false,
+  noindex: true,
+  title: 'Page Not Found | Pixel Studio',
+  description: 'The page you are looking for could not be found.',
+  h1: 'Page not found',
+  intro: 'The address may be incorrect, or the page may have moved. Return to the homepage or explore the available image tools.',
+  links: [['Home','/'],['All image tools','/tools']],
+};
+fs.writeFileSync(path.join(DIST, '404.html'), buildHtml(template, notFoundPage));
+console.log(`Pre-rendered ${pages.length} route HTML files and a custom 404 page.`);
