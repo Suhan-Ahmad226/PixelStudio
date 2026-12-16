@@ -1,0 +1,34 @@
+name: IndexNow URL Notifications
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: indexnow-${'{'}github.ref${'}'}
+  cancel-in-progress: true
+
+jobs:
+  submit-changed-urls:
+    name: Notify IndexNow about changed public pages
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Submit changed URLs
+        env:
+          GITHUB_EVENT_BEFORE: ${'{'}github.event.before${'}'}
+          GITHUB_SHA: ${'{'}github.sha${'}'}
+        run: node scripts/submit-indexnow.mjs
