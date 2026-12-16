@@ -143,3 +143,23 @@ export const SEO_PAGES = {
     "intro": "For technical support, bug reports, privacy inquiries, or feature feedback about BGPic, use the public project issue tracker. Do not post private images, personal information, passwords, or confidential documents."
   }
 };
+
+
+/** Concrete examples for tool guides. Keep examples aligned with supported UI controls. */
+export const SEO_EXAMPLES = {
+  "/tools/background-remover": ["Product listing: remove a plain studio background and export a transparent PNG for a catalogue.", "Profile image: inspect hair and clothing edges at high zoom before saving the cutout."],
+  "/tools/background-changer": ["Product photo: replace a distracting background with white for a clean catalogue image.", "Portrait: choose a contrasting solid colour and check the subject edges before export."],
+  "/tools/image-resizer": ["Website thumbnail: enter the required pixel width and height, then keep the aspect ratio locked if the destination allows it.", "Application form: use the dimensions stated by the receiving portal rather than guessing a standard size."],
+  "/tools/image-compressor": ["Online form with a 50KB limit: choose JPG, set the 50KB target preset, run compression and confirm the reported output size before upload.", "If a 20KB target is not reached, reduce the image dimensions and run compression again. PNG transparency may prevent a small file size."],
+  "/tools/image-converter": ["AVIF to JPG: choose JPG as the output when a website or older application does not accept AVIF.", "PNG to JPG: use this for a smaller photo file when transparency is not needed. JPG does not preserve transparent pixels.", "JPG to PNG: choose PNG when a downstream workflow specifically requires PNG, but do not expect conversion alone to restore lost image detail."],
+  "/tools/ai-photo-enhancer": ["Portrait: compare the original and enhanced image at 100% zoom to avoid excessive sharpening.", "Small image: use upscaling only when a larger output is needed; added pixels do not guarantee recovered detail."],
+  "/tools/photo-editor": ["Social post: crop to the required aspect ratio, adjust lighting, then export in a supported format.", "Document photo: check the final crop and background against the receiving organisation's rules."],
+  "/tools/passport-photo-maker": ["Bangladesh document photo: select the Bangladesh preset shown in the tool and verify current official requirements before submission.", "Visa photo: confirm the destination country's dimensions, background and recency rules with the issuing authority."],
+  "/tools/bulk-image-editor": ["Product catalogue: select a batch of product images, apply a consistent resize/compression setting and review a sample before using the ZIP output."],
+  "/tools/social-media-image-maker": ["YouTube thumbnail: select the YouTube thumbnail preset and check text readability at small display size.", "Instagram story: use the vertical story preset and keep important content away from interface overlays."],
+  "/tools/image-to-pdf": ["Application documents: arrange the required image pages in order, create the PDF and open it to verify page orientation."],
+  "/tools/pdf-to-jpg": ["Presentation preview: export only the PDF pages needed and inspect small text at the selected resolution."],
+  "/tools/image-to-text": ["Receipt: upload a sharp, upright photo, run OCR and manually verify totals, dates and reference numbers."],
+  "/tools/image-metadata-viewer": ["Before sharing a photo: inspect GPS and timestamp fields, then use a clean export option if available."],
+  "/tools/image-color-tools": ["Printed QR code: generate the code, print a test copy and scan it with a phone before mass printing."]
+};
