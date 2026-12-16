@@ -25,11 +25,141 @@ const pages = [
   {path:'/tools/image-color-tools',title:'Image Color Tools, QR & Barcode Utilities | Pixel Studio',description:'Use free image utilities including color tools, QR code and barcode helpers, Base64 tools, and favicon utilities.',h1:'Free Image Color and Utility Tools',intro:'Use a collection of small utilities for common image and design workflows, including color selection, QR and barcode helpers, Base64 tasks and favicon utilities.',steps:['Open the relevant utility.','Enter a color, text or data value.','Generate and copy or download the result.'],faqs:[['Are QR and barcode tools included?','Yes. The utilities section includes QR and barcode-related helpers.']]},
   {path:'/history',title:'Temporary Image Editing History | Pixel Studio',description:'View recent image edits stored temporarily in your browser. Your local history is private and is not a public gallery.',h1:'Your Recent Editing History',intro:'Review recent image edits stored locally in your browser. This private history is not a public gallery.',noindex:true},
   {path:'/about',title:'About Pixel Studio: Free Privacy-First Image Tools',description:'Learn about Pixel Studio, a free online image editing workspace for private, browser-based photo processing without sign-up.',h1:'About Pixel Studio',intro:'Pixel Studio brings everyday image editing and conversion tools together in one browser-based workspace. The goal is to make common image tasks accessible without an account or subscription.',links:[['Explore tools','/tools'],['Privacy policy','/privacy'],['Contact','/contact']]},
-  {path:'/privacy',title:'Privacy Policy | Pixel Studio',description:'Read the Pixel Studio privacy policy and learn how browser-based image processing and temporary local history work.',h1:'Privacy Policy',intro:'Read how image processing, temporary browser history and optional third-party services work. Check this page for the current privacy practices before using the service.',links:[['About','/about'],['Terms of use','/terms'],['Contact','/contact']]},
+  {path:'/privacy',title:'Privacy Policy | Pixel Studio',description:'Read the Pixel Studio privacy policy and learn how browser-based image processing and temporary local history work.',h1:'Privacy Policy',intro:'Read how image processing, temporary browser history and optional third-party services work. Check this page for the current privacy practices before using the service.',links:[['About','/about'],['Terms of use','/terms'],['Contact','/contact'],['Google Ads Settings','https://adssettings.google.com/'],['About Ads choices','https://www.aboutads.info/choices/']]},
   {path:'/terms',title:'Terms of Use | Pixel Studio',description:'Read the terms and acceptable-use guidelines for Pixel Studio free online image editing and conversion tools.',h1:'Terms of Use',intro:'These terms explain acceptable use of the online image tools. Users remain responsible for ensuring they have rights to upload, edit and share their files.',links:[['Privacy policy','/privacy'],['Contact','/contact']]},
   {path:'/faq',title:'Image Editing Tools FAQ | Pixel Studio',description:'Find answers about image compression, target KB sizes, background removal, photo resizing, passport photos, and PDF tools.',h1:'Frequently Asked Questions',intro:'Find practical answers about image resizing, compression, format conversion, background removal, passport photos, PDF tools and OCR.',links:[['Image compressor','/tools/image-compressor'],['Image resizer','/tools/image-resizer'],['All tools','/tools']]},
-  {path:'/contact',title:'Contact & Support | Pixel Studio',description:'Get help with Pixel Studio image editing tools, report a problem, and find support for supported image and document formats.',h1:'Contact and Support',intro:'For support, bug reports or questions about image tools, use the contact method published on the live website. Do not include sensitive images or personal information in public reports.',links:[['FAQ','/faq'],['About','/about']]}
+  {path:'/contact',title:'Contact & Support | Pixel Studio',description:'Get help with Pixel Studio image editing tools, report a problem, and find support for supported image and document formats.',h1:'Contact and Support',intro:'For support, bug reports or questions about image tools, use the public Pixel Studio issue tracker. Do not include sensitive images or personal information in public reports.',links:[['FAQ','/faq'],['About','/about'],['GitHub issue tracker','https://github.com/Suhan-Ahmad226/PixelStudio/issues']]}
 ];
+
+
+const GUIDE_SECTIONS = {
+  '/tools/background-remover': [
+    {heading:'Best uses', text:'Prepare transparent subject cutouts for product listings, portraits, profile pictures and design layouts.'},
+    {heading:'Prepare and refine your image', bullets:['Choose a sharp photo with a clearly visible subject.','Review hair, glasses, fabric and other fine edges at a closer zoom.','Export as PNG when transparency must be preserved.']},
+    {heading:'Limitations and troubleshooting', bullets:['Automatic selection may struggle with reflective, transparent or low-contrast objects.','If edges look rough, use a clearer source image and refine the selection before exporting.']},
+  ],
+  '/tools/background-changer': [
+    {heading:'Best uses', text:'Replace a distracting background with a solid colour, gradient or supported custom image.'},
+    {heading:'Step-by-step tips', bullets:['Upload a photo with the full subject visible.','Choose a background with enough contrast and adjust subject placement.','Inspect hair edges, shadows and crop before downloading.']},
+    {heading:'Limitations', text:'The replacement quality depends on subject selection. A new background does not automatically make an image compliant with passport or visa rules.'},
+  ],
+  '/tools/image-resizer': [
+    {heading:'When to resize', text:'Use exact dimensions for website uploads, application forms, profile images, product catalogues and print layouts.'},
+    {heading:'How to get the right dimensions', bullets:['Check the destination width and height before editing.','Keep the aspect ratio locked to avoid stretching; use crop when a different shape is required.','Review pixel dimensions and file size after export.']},
+    {heading:'Quality notes', text:'Upscaling cannot recreate details missing from the source. Print size depends on pixel dimensions and the selected DPI.'},
+  ],
+  '/tools/image-compressor': [
+    {heading:'When to compress', text:'Reduce photos for online forms, email, websites and upload limits such as 20KB, 50KB, 100KB or 200KB.'},
+    {heading:'Recommended workflow', bullets:['Check the destination size limit and accepted formats.','Try JPG or WebP for photographs; use PNG when transparency or crisp lossless edges matter.','If the target cannot be reached, reduce image dimensions and try again.','Inspect faces, text and fine details before submitting.']},
+    {heading:'Why a target may not be exact', text:'A target size is not guaranteed for every format and image. Smaller files can show compression artefacts or reduced detail.'},
+  ],
+  '/tools/image-converter': [
+    {heading:'Choose the right output format', bullets:['Use PNG when transparent pixels or crisp flat graphics matter.','Use JPG for common photographs when transparency is not needed.','Use WebP when the destination supports it and a compact web image is useful.']},
+    {heading:'Conversion workflow', text:'Upload the original, choose a supported output format, export the converted file and open it once to verify the result.'},
+    {heading:'Limitations', text:'JPG does not preserve transparency. Changing the format does not necessarily reduce image dimensions or file size.'},
+  ],
+  '/tools/ai-photo-enhancer': [
+    {heading:'Best uses', text:'Improve the appearance of soft, low-resolution or slightly noisy images with the enhancement options available in the editor.'},
+    {heading:'Get better results', bullets:['Start with the best original file available.','Compare the before and after result at 100% zoom.','Avoid excessive sharpening and upscale only when larger dimensions are needed.']},
+    {heading:'Limitations', text:'Enhancement cannot reliably reconstruct information that is completely missing. Results vary by image, device, model availability and settings.'},
+  ],
+  '/tools/photo-editor': [
+    {heading:'A practical editing order', bullets:['Upload the highest-quality original available.','Crop and rotate before making colour or lighting adjustments.','Apply filters or text overlays, then review the final export at its intended display size.']},
+    {heading:'Design tips', text:'Keep important text and logos away from the canvas edges and maintain enough contrast for mobile viewing.'},
+    {heading:'Limitations', text:'Heavy edits can reduce image quality or change the original appearance. Effects may vary across browsers and devices.'},
+  ],
+  '/tools/passport-photo-maker': [
+    {heading:'Before creating an official photo', text:'Check the latest official dimensions, background, head position, expression and other rules for your country and document type.'},
+    {heading:'Photo preparation', bullets:['Use a recent, evenly lit, front-facing photo.','Keep the full head visible and position the face centrally.','Review the background and print dimensions before export.']},
+    {heading:'Important notice', text:'Presets are a convenience and may not reflect every policy change. Pixel Studio cannot guarantee acceptance by a passport office, embassy or other authority.'},
+  ],
+  '/tools/bulk-image-editor': [
+    {heading:'Best uses', text:'Apply consistent settings to product photos, website assets and personal image collections in one batch.'},
+    {heading:'Batch workflow', bullets:['Group files that need the same output settings.','Test the settings on one representative image first.','Keep original backups and inspect the ZIP after processing.']},
+    {heading:'Batch limits', text:'The current batch limit is 50 files and 100MB total. Large batches use device memory and may take longer on phones or older computers.'},
+  ],
+  '/tools/social-media-image-maker': [
+    {heading:'Choose a platform and placement', text:'Select the intended platform and image type, such as a feed post, story, cover, profile image or thumbnail.'},
+    {heading:'Design tips', bullets:['Keep important text and logos inside the safe area.','Use strong contrast and readable type at mobile size.','Check the platform’s current upload recommendations before publishing.']},
+    {heading:'Limitations', text:'Social platforms can change recommended dimensions and crop previews. A correctly sized canvas cannot guarantee identical display on every platform.'},
+  ],
+  '/tools/image-to-pdf': [
+    {heading:'Best uses', text:'Combine photos or scanned pages into one PDF for sharing, printing or online submissions.'},
+    {heading:'Create a clear PDF', bullets:['Arrange source images in the required page order.','Check the recipient’s page size and orientation requirements.','Review every page and open the exported PDF before submitting.']},
+    {heading:'Limitations', text:'A PDF made from images usually contains image pages, not automatically searchable text. Output size depends on the source images and page settings.'},
+  ],
+  '/tools/pdf-to-jpg': [
+    {heading:'Best uses', text:'Export PDF pages as image files for previews, presentations, sharing or further editing.'},
+    {heading:'Conversion tips', bullets:['Choose the pages and output format you actually need.','Select a resolution that balances clarity and file size.','Check small text, diagrams and page edges after conversion.']},
+    {heading:'Processing limits', text:'The current workflow supports up to 30 pages and 100MB input/output. Text in a JPG or PNG export is no longer directly selectable as PDF text.'},
+  ],
+  '/tools/image-to-text': [
+    {heading:'Best image quality for OCR', bullets:['Use a sharp, well-lit image with text facing upright.','Crop unrelated areas and avoid glare, shadows and motion blur.','Choose the correct OCR language when a language selector is available.']},
+    {heading:'Proofread the result', text:'Review names, numbers, dates, punctuation and spelling manually before using or sharing extracted text.'},
+    {heading:'Limitations', text:'OCR can struggle with handwriting, decorative fonts, low-resolution images and complex layouts. Recognition depends on language data and source quality.'},
+  ],
+  '/tools/image-metadata-viewer': [
+    {heading:'What metadata can show', text:'Depending on the file, metadata may include camera model, timestamps, image dimensions, software details and GPS coordinates.'},
+    {heading:'Protect location privacy', bullets:['Inspect GPS fields before sharing photos publicly.','Use a metadata-clean export option when available.','Check the exported file again if removing metadata is important.']},
+    {heading:'Limitations', text:'Not every image contains EXIF or GPS information. Supported fields and removal options depend on the input format and export path.'},
+  ],
+  '/tools/image-color-tools': [
+    {heading:'Utilities available', text:'The utilities area includes colour selection and small design helpers such as QR, barcode, Base64 and favicon-related tasks.'},
+    {heading:'Use generated results safely', bullets:['Check the supplied text or data before generating a QR code or barcode.','Test QR codes with a phone camera before printing.','Use sufficient contrast between foreground and background colours.']},
+    {heading:'Limitations', text:'Generated codes depend on valid input and the reader app. Available options can vary by browser and device.'},
+  ],
+  '/about': [
+    {heading:'Our purpose', text:'Pixel Studio brings common image editing and document utilities into one browser-based workspace, without requiring a desktop installation, account or paid subscription.'},
+    {heading:'Tools in one place', bullets:['Background removal and background replacement.','Image resizing, target-size compression and format conversion.','Photo editing, passport photo presets and batch processing.','Image-to-PDF, PDF-to-image, OCR, metadata and colour utilities.']},
+    {heading:'How processing works', text:'Most ordinary editing runs in your browser. Some features may download model or language data, and selected optional features may use third-party services. Review the feature notice and Privacy Policy before processing sensitive files.'},
+    {heading:'Accuracy and responsibility', text:'Device memory, browser support, source quality and file size affect results. Verify official photo requirements and review every export before submitting it.'},
+  ],
+  '/privacy': [
+    {heading:'Image and document processing', text:'Most ordinary editing tasks run in the browser. Some tools may download model or language data, and selected optional features may use third-party APIs or services. Third-party terms may apply when a feature sends data to a provider.'},
+    {heading:'Temporary browser history', text:'Recent history may be stored in IndexedDB on your device for up to 24 hours and is limited to 20 records. Private Mode prevents new history records from being saved. Browser site-data clearing may also remove local history.'},
+    {heading:'Local storage and analytics', text:'Theme, language and privacy preferences may be stored locally. The site may use Vercel Analytics and Speed Insights to measure technical usage and performance. Provider privacy terms also apply.'},
+    {heading:'Advertising and cookies', text:'If AdSense is enabled and approved, third-party vendors including Google may use cookies to serve ads based on previous visits to this site or other sites. Providers may use browser or device information and related identifiers to serve, limit, measure and, where permitted, personalize ads. Users can manage Google personalized advertising in Google Ads Settings. Personalized ads for users in the EEA, UK and Switzerland require a Google-certified CMP integrated with the IAB TCF. Configure the appropriate consent setup before serving personalized ads in those regions.'},
+    {heading:'Security and contact', text:'Browser-based processing does not remove risks from your device, browser extensions, network or third-party services. No online service can guarantee absolute security. For privacy questions, use the contact method published on the Contact page.'},
+  ],
+  '/terms': [
+    {heading:'Lawful use and content rights', text:'Use Pixel Studio only for lawful purposes. You retain rights to your files, but you must have permission to edit and share them and must not infringe copyright, trademarks, privacy or other rights.'},
+    {heading:'Check every export', bullets:['Verify file dimensions, quality, format and content before relying on an output.','Keep a backup of important originals.','Check the latest authority requirements for passport, visa, government and employment applications.','Review third-party feature notices before processing confidential information.']},
+    {heading:'No guaranteed results or availability', text:'OCR can make mistakes, compression can reduce quality and official photo acceptance is not guaranteed. Features and limits may change or become temporarily unavailable.'},
+    {heading:'Third parties and liability', text:'Third-party features, analytics and ads are governed by their providers’ terms and privacy policies. To the extent permitted by applicable law, Pixel Studio does not guarantee uninterrupted service or specific processing results.'},
+  ],
+  '/faq': [
+    {heading:'Do I need an account to use Pixel Studio?', text:'No account or subscription is required. Open a tool from the Tools page, add a file and use the available settings.'},
+    {heading:'What are the general image processing limits?', text:'The general image validation limit is 50MB per file, 12,000 pixels per dimension and 32 megapixels total. Individual tools may apply stricter limits.'},
+    {heading:'What are the bulk processing and PDF limits?', text:'Bulk processing is limited to 50 files and 100MB total per batch. PDF-to-image processing is limited to 30 pages and 100MB input/output.'},
+    {heading:'Why might an image not reach the exact target KB size?', text:'The achievable size depends on image dimensions, format and visual complexity. Try JPG or WebP for photographs, or reduce dimensions if the target is strict.'},
+    {heading:'Does every tool work offline?', text:'Not necessarily. Some tools may need to download model or language data, and third-party features require a network connection.'},
+    {heading:'How long is editing history stored?', text:'Recent history may remain in browser storage for up to 24 hours and up to 20 records. Enable Private Mode to stop new history records from being saved.'},
+  ],
+  '/contact': [
+    {heading:'Prepare a useful issue report', bullets:['Name the tool and browser you used.','List the steps that reproduce the issue and include the exact error message.','Mention the file type and approximate size. Do not attach private images, confidential documents, passwords or access tokens.']},
+    {heading:'Public issue tracker', text:'Bug reports and feature requests can be submitted through the Pixel Studio GitHub issue tracker: https://github.com/Suhan-Ahmad226/PixelStudio/issues.'},
+    {heading:'Before contacting support', text:'Check the file limits, refresh the page, retry in an up-to-date browser and review the FAQ page.'},
+  ],
+};
+
+const FAQ_STRUCTURED_DATA = [
+  ['Do I need an account to use Pixel Studio?', 'No account or subscription is required. Open a tool from the Tools page, add a file and use the available settings.'],
+  ['What are the general image processing limits?', 'The general image validation limit is 50MB per file, 12,000 pixels per dimension and 32 megapixels total. Individual tools may apply stricter limits.'],
+  ['What are the bulk processing and PDF limits?', 'Bulk processing is limited to 50 files and 100MB total per batch. PDF-to-image processing is limited to 30 pages and 100MB input/output.'],
+  ['Why might an image not reach the exact target KB size?', 'The achievable size depends on dimensions, format and image complexity. Try JPG or WebP for photographs, or reduce image dimensions if the target is strict.'],
+  ['Does every tool work offline?', 'Not necessarily. Some tools may need to download model or language data, and third-party features require a network connection.'],
+  ['How long is editing history stored?', 'Recent history may remain in browser storage for up to 24 hours and up to 20 records. Enable Private Mode to stop new history records from being saved.'],
+];
+
+const makeGuideSections = (sections = []) => sections.length
+  ? '<div class="guide-details">' + sections.map((section) =>
+      '<section class="mt-6 border-t border-slate-200 pt-5">' +
+      '<h2 class="text-lg font-semibold">' + escapeHtml(section.heading) + '</h2>' +
+      (section.text ? '<p class="mt-2 text-sm leading-7">' + escapeHtml(section.text) + '</p>' : '') +
+      (section.bullets ? '<ul class="mt-2 list-disc space-y-2 pl-5 text-sm leading-7">' + section.bullets.map((item) => '<li>' + escapeHtml(item) + '</li>').join('') + '</ul>' : '') +
+      '</section>'
+    ).join('') + '</div>'
+  : '';
 
 const escapeHtml = (value = '') => String(value).replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const absolute = (route) => `${SITE}${route === '/' ? '/' : route}`;
@@ -45,8 +175,10 @@ function buildHtml(template, page) {
     {'@context':'https://schema.org','@type':'WebPage','name':page.title,'description':page.description,'url':canonical,'inLanguage':'en'},
     {'@context':'https://schema.org','@type':'BreadcrumbList','itemListElement':breadcrumbs.map((item,index)=>({'@type':'ListItem','position':index+1,'name':item.name,'item':item.url}))}
   ] : [];
+  if (canonical && page.path === '/') schema.push({'@context':'https://schema.org','@type':'WebSite','name':'Pixel Studio','url':canonical,'inLanguage':'en'});
   if (canonical && page.path.startsWith('/tools/')) schema.push({'@context':'https://schema.org','@type':'SoftwareApplication','name':page.h1,'applicationCategory':'MultimediaApplication','operatingSystem':'Any','url':canonical,'description':page.description,'isAccessibleForFree':true,'offers':{'@type':'Offer','price':'0','priceCurrency':'USD'}});
-  const faqSchema = page.faqs?.length ? {'@context':'https://schema.org','@type':'FAQPage','mainEntity':page.faqs.map(([q,a])=>({'@type':'Question','name':q,'acceptedAnswer':{'@type':'Answer','text':a}}))} : null;
+  const faqItems = page.faqs?.length ? page.faqs : page.path === '/faq' ? FAQ_STRUCTURED_DATA : [];
+  const faqSchema = faqItems.length ? {'@context':'https://schema.org','@type':'FAQPage','mainEntity':faqItems.map(([q,a])=>({'@type':'Question','name':q,'acceptedAnswer':{'@type':'Answer','text':a}}))} : null;
   if (faqSchema) schema.push(faqSchema);
   const tags = [
     ['meta[name="description"]','name','description',page.description],
@@ -78,7 +210,7 @@ function buildHtml(template, page) {
   const jsonLd = schema.map((item) => `<script type="application/ld+json">${JSON.stringify(item).replace(/</g,'\\u003c')}</script>`).join('\n    ');
   html = html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/i, '');
   html = html.replace('</head>', `  ${jsonLd}\n  </head>`);
-  const content = `<main id="prerendered-content"><article><h1>${escapeHtml(page.h1)}</h1><p>${escapeHtml(page.intro)}</p>${makeSteps(page.steps)}${makeFaq(page.faqs)}${makeLinks(page.links)}</article></main>`;
+  const content = `<main id="prerendered-content"><article><h1>${escapeHtml(page.h1)}</h1><p>${escapeHtml(page.intro)}</p>${makeSteps(page.steps)}${makeFaq(page.faqs)}${makeGuideSections(GUIDE_SECTIONS[page.path])}${makeLinks(page.links)}</article></main>`;
   html = html.replace('<div id="root"></div>', `<div id="root">${content}</div>`);
   return html;
 }

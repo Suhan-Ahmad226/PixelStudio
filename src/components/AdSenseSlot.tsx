@@ -12,15 +12,16 @@ interface AdSenseSlotProps {
 }
 
 /**
- * Renders only after a real AdSense publisher ID and ad slot ID are configured.
- * Never put placeholder IDs here. The site must be approved by AdSense first.
+ * Loads ads only after explicit enablement, site approval, consent setup and real IDs.
+ * Never put placeholder publisher or slot IDs here.
  */
 export const AdSenseSlot: React.FC<AdSenseSlotProps> = ({slot, label = 'Advertisement'}) => {
+  const enabled = import.meta.env.VITE_ADSENSE_ENABLED === 'true';
   const clientId = import.meta.env.VITE_ADSENSE_CLIENT_ID as string | undefined;
   const pushed = useRef(false);
 
   useEffect(() => {
-    if (!clientId || !/^ca-pub-\d{16}$/.test(clientId) || !/^\d{6,20}$/.test(slot || '') || pushed.current) return;
+    if (!enabled || !clientId || !/^ca-pub-\d{16}$/.test(clientId) || !/^\d{6,20}$/.test(slot || '') || pushed.current) return;
 
     const scriptId = 'google-adsense-script';
     if (!document.getElementById(scriptId)) {
@@ -38,9 +39,9 @@ export const AdSenseSlot: React.FC<AdSenseSlotProps> = ({slot, label = 'Advertis
     } catch {
       // AdSense can be unavailable when blocked by the browser or consent settings.
     }
-  }, [clientId, slot]);
+  }, [enabled, clientId, slot]);
 
-  if (!/^ca-pub-\d{16}$/.test(clientId || '') || !/^\d{6,20}$/.test(slot || '')) return null;
+  if (!enabled || !/^ca-pub-\d{16}$/.test(clientId || '') || !/^\d{6,20}$/.test(slot || '')) return null;
 
   return (
     <aside className="my-6 min-h-24 w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-800 dark:bg-slate-950" aria-label={label}>

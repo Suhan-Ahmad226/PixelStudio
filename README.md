@@ -61,3 +61,26 @@ Deploy the Vite production output in `dist/` to any static hosting provider. Con
 - `npm run lint`: currently an alias for TypeScript validation
 - `npm run build`: production build
 - `npm run preview`: preview the production build locally
+
+
+## AdSense setup and publishing checklist
+
+AdSense is optional and must remain disabled until the site is approved, real ad-unit IDs are available and the required consent setup is ready.
+
+1. Set `VITE_ADSENSE_ENABLED=true` only after approval and consent setup. It defaults to `false`.
+2. Add the real publisher ID to `VITE_ADSENSE_CLIENT_ID` (format: `ca-pub-XXXXXXXXXXXXXXXX`).
+3. Add the numeric ad-unit slot IDs to `VITE_ADSENSE_TOOL_SLOT_ID` and `VITE_ADSENSE_CONTENT_SLOT_ID`.
+4. Set these public build-time variables in the Vercel project and trigger a fresh production build. Do not put private credentials in `VITE_*` variables.
+5. Add the publisher's real `ads.txt` record only after AdSense provides the exact publisher ID and relationship details. Never publish a placeholder record.
+6. Review the Privacy Policy and the advertising providers configured in the AdSense account. For personalized ads shown to users in the EEA, UK or Switzerland, configure a Google-certified CMP integrated with the IAB TCF as required by Google's policy.
+7. Keep ad placements clearly labelled, separated from tool controls, and responsive on mobile. Do not encourage users to click ads.
+
+The application hides ad slots and does not load the AdSense script unless `VITE_ADSENSE_ENABLED=true`, a valid publisher ID and a numeric slot ID are configured. This code does not itself obtain AdSense approval or implement a consent-management platform. Check the current AdSense account and policy requirements before enabling ads.
+
+## Content and SEO
+
+- Every public tool route has a prerendered HTML guide, unique title and description, canonical URL, structured data and internal links.
+- The About, Privacy, Terms, FAQ and Contact pages include crawlable explanatory content.
+- Keep tool instructions aligned with the actual interface and update them whenever a tool's controls or limits change.
+- Do not add keyword stuffing, copied descriptions, fake reviews, fabricated contact details or unsupported feature claims.
+- Submit the sitemap in Google Search Console after verifying the production domain and deployment.
