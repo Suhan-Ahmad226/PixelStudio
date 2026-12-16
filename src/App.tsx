@@ -6,6 +6,7 @@ import {Navbar} from './components/Navbar';
 import {OfflineIndicator, StudioPreferencesStrip} from './components/PWAComponents';
 import {StudioProvider, useStudio} from './context/StudioContext';
 import {HomePage} from './pages/HomePage';
+import {ToolSeoContent} from './components/ToolSeoContent';
 
 const UniversalEditor = lazy(() =>
   import('./components/UniversalEditor').then((m) => ({default: m.UniversalEditor}))
@@ -162,6 +163,7 @@ const AppRouter: React.FC = () => {
       <div className="flex-1">
         <RouteErrorBoundary routeKey={route}>
           <Suspense fallback={<RouteLoadingFallback />}>{renderRoute()}</Suspense>
+          <ToolSeoContent route={route} />
         </RouteErrorBoundary>
       </div>
 
