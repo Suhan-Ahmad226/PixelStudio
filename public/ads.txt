@@ -1,3 +1,1 @@
-# BGPic ads.txt
-# Add the exact Google AdSense seller declaration here only after Google issues the publisher ID.
-# Do not publish a placeholder or guessed publisher ID.
+google.com, pub-5423492032142984, DIRECT, f08c47fec0942fa0
