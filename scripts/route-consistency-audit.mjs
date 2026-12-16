@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import {SEO_PAGES} from '../src/data/seoPages.js';
 
 const root = process.cwd();
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
@@ -28,12 +29,12 @@ const sitemapSource = read('public/sitemap.xml');
 const vercelConfig = JSON.parse(read('vercel.json'));
 
 const appRoutes = captureAll(appSource, /case\s+['"]([^'"]+)['"]\s*:/g);
-const metaBlock = contextSource.match(/const ROUTE_META:[\s\S]*?=\s*\{([\s\S]*?)\n\};/)?.[1] || '';
-const metaRoutes = captureAll(metaBlock, /^\s*['"]([^'"]+)['"]\s*:/gm);
+const metaRoutes = Object.keys(SEO_PAGES);
+const toolContentBlock = seoContentSource.match(/const CONTENT:[\s\S]*?=\s*\{([\s\S]*?)\n\};/)?.[1] || '';
 const prerenderRoutes = captureAll(prerenderSource, /\{\s*path:\s*'([^']+)'/g).filter((route) => route !== '/404.html');
 const sitemapRoutes = captureAll(sitemapSource, /<loc>[^<]*?(https?:\/\/[^<]+)<\/loc>/g)
   .map((url) => new URL(url).pathname || '/');
-const toolSeoRoutes = captureAll(seoContentSource, /^\s*['"]([^'"]+)['"]\s*:/gm);
+const toolSeoRoutes = captureAll(toolContentBlock, /^\s*['"]([^'"]+)['"]\s*:/gm);
 const redirects = vercelConfig.redirects || [];
 const redirectSources = redirects.map((item) => item.source);
 const redirectTargets = redirects.map((item) => item.destination);
