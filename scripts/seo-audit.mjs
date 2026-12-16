@@ -117,7 +117,8 @@ if (!fs.existsSync(adsTxtFile)) {
 } else {
   const adsTxt = fs.readFileSync(adsTxtFile, 'utf8');
   if (/<html/i.test(adsTxt)) failures.push('dist/ads.txt must be plain text, not HTML.');
-  if (!adsTxt.includes('f08c47fec0942fa0')) failures.push('dist/ads.txt is missing required Google seller tag f08c47fec0942fa0.');
+  if (/pub-XXXXXXXXXXXXXXXX|pub-\\d{16}/i.test(adsTxt)) failures.push('dist/ads.txt contains a placeholder publisher ID. Add the exact AdSense seller declaration only after approval.');
+  if (!adsTxt.includes('f08c47fec0942fa0') && /google\\.com\\s*,/i.test(adsTxt)) failures.push('dist/ads.txt has a Google seller line without the required seller tag.');
 }
 
 const robotsTxtFile = path.join(dist, 'robots.txt');

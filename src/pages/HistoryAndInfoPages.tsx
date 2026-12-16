@@ -272,7 +272,7 @@ export const InfoPage: React.FC<{page: 'about' | 'privacy' | 'terms' | 'faq' | '
       title: 'Contact and Support',
       intro: 'For technical support, bug reports, privacy inquiries, or feature feedback regarding BGPic tools, use the contact options and instructions below.',
       sections: [
-        {title:'Email Contact (Placeholder — Replace Before Submission)', paragraphs:['For direct inquiries, privacy requests, or site support, use our support email placeholder below (site owner: replace this placeholder with your verified support email before AdSense review):']},
+        {title:'Contact & Support', paragraphs:['For support requests, privacy questions, or bug reports, use the public BGPic GitHub issue tracker linked below. Do not post private images, personal information, passwords, or confidential documents.']},
         {title:'Before reporting a problem', bullets:['Tell us which BGPic tool and browser you were using.','List the steps that reproduce the issue and copy any exact error message.','Include the file format and approximate size. Never attach private or confidential images or documents.']},
         {title:'Feedback & Bug Reports on GitHub', paragraphs:['You can also submit public bug reports and feature suggestions through the project GitHub issue tracker. Do not include sensitive files, passwords, or private data in public issues.']},
         {title:'Quick troubleshooting', bullets:['Verify the file is under 50 MB and within supported pixel dimensions.','Refresh the page, retry in an up-to-date Chrome, Edge, Safari, or Firefox browser.','Check the FAQ page for compression, PDF, and OCR tips.']},
@@ -282,7 +282,6 @@ export const InfoPage: React.FC<{page: 'about' | 'privacy' | 'terms' | 'faq' | '
 
   const active = content[page];
   const issueUrl = 'https://github.com/Suhan-Ahmad226/PixelStudio/issues';
-  const placeholderEmail = 'support@example.com';
   const linkClass = 'font-medium text-blue-700 underline underline-offset-4 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300';
 
   return (
@@ -308,8 +307,7 @@ export const InfoPage: React.FC<{page: 'about' | 'privacy' | 'terms' | 'faq' | '
             )}
             {page === 'contact' && index === 0 && (
               <p className="mt-3 text-sm">
-                <span className="text-slate-600 dark:text-slate-300">{isBn ? 'সাপোর্ট ইমেইল (প্লেসহোল্ডার): ' : 'Support email (placeholder): '}</span>
-                <a className={linkClass} href={`mailto:${placeholderEmail}`}>{placeholderEmail}</a>
+                <a className={linkClass} href={issueUrl} target="_blank" rel="noreferrer">Open BGPic GitHub issue tracker</a>
               </p>
             )}
             {page === 'contact' && index === 2 && (

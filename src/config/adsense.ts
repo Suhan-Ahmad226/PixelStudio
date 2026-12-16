@@ -40,7 +40,7 @@ export function isValidAdSenseSlotId(slotId?: string | null): slotId is string {
 }
 
 export function isAdSenseAutoAdsReady(): boolean {
-  return isValidAdSenseClientId(ADSENSE_CONFIG.GOOGLE_ADSENSE_CLIENT_ID);
+  return ADSENSE_CONFIG.enabled && isValidAdSenseClientId(ADSENSE_CONFIG.GOOGLE_ADSENSE_CLIENT_ID);
 }
 
 export function isAdSenseManualAdsEnabled(): boolean {

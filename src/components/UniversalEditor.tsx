@@ -168,6 +168,8 @@ export const UniversalEditor: React.FC<{titleOverride?: string}> = ({titleOverri
   const customBgBlobUrlsRef = useRef<string[]>([]);
   const autoBgTriggeredForIdRef = useRef<string | null>(null);
   const isRunningBgRef = useRef(false);
+  const activeImageIdRef = useRef(activeImage?.id ?? null);
+  activeImageIdRef.current = activeImage?.id ?? null;
 
   const [brushMode, setBrushMode] = useState<'none' | 'mask-erase' | 'mask-restore' | 'draw'>('none');
   const [brushSize, setBrushSize] = useState(24);
@@ -430,6 +432,8 @@ export const UniversalEditor: React.FC<{titleOverride?: string}> = ({titleOverri
         editState.dpi
       );
       setCompressionResult(res);
+    } catch (err) {
+      setBgError(err instanceof Error ? err.message : 'Image compression failed. Please try again.');
     } finally {
       setIsCompressing(false);
     }
@@ -438,6 +442,7 @@ export const UniversalEditor: React.FC<{titleOverride?: string}> = ({titleOverri
   const handleRunBgRemoval = useCallback(
     async (desiredBgPatch?: Partial<EditState['background']>, qualityOverride?: BgQualityMode) => {
       if (!activeImage || isRunningBgRef.current) return;
+      const requestImageId = activeImage.id;
       isRunningBgRef.current = true;
       setBgError(null);
       const selectedQuality = qualityOverride ?? bgQuality;
@@ -453,7 +458,7 @@ export const UniversalEditor: React.FC<{titleOverride?: string}> = ({titleOverri
           },
           selectedQuality
         );
-        if (!isMountedRef.current) {
+        if (!isMountedRef.current || activeImageIdRef.current !== requestImageId) {
           mask.width = 0;
           mask.height = 0;
           return;
@@ -500,8 +505,10 @@ export const UniversalEditor: React.FC<{titleOverride?: string}> = ({titleOverri
           );
         }
       } finally {
-        isRunningBgRef.current = false;
-        if (isMountedRef.current) setBgProgress(null);
+        if (activeImageIdRef.current === requestImageId) {
+          isRunningBgRef.current = false;
+          if (isMountedRef.current) setBgProgress(null);
+        }
       }
     },
     [
@@ -644,6 +651,8 @@ export const UniversalEditor: React.FC<{titleOverride?: string}> = ({titleOverri
         },
         privacyMode
       );
+    } catch (err) {
+      setBgError(err instanceof Error ? err.message : 'Could not export this image. Please try again.');
     } finally {
       setIsExporting(false);
     }

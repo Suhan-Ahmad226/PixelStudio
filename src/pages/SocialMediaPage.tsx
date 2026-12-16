@@ -64,30 +64,36 @@ export const SocialMediaPage: React.FC = () => {
 
   const handleDownload = async () => {
     if (!canvasRef.current || !activeImage) return;
-    const blob = await encodeCanvasByFormat(canvasRef.current, 'image/jpeg', 92);
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${selected.platform.toLowerCase()}-${selected.id}-${width}x${height}.jpg`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 4000);
-
-    await saveHistoryRecord(
-      {
-        tool: 'social-media-maker',
-        originalName: activeImage.fileName,
-        originalSize: activeImage.originalSize,
-        outputSize: blob.size,
-        width,
-        height,
-        format: 'image/jpeg',
-        previewCanvas: canvasRef.current,
-        outputBlob: blob,
-      },
-      privacyMode
-    );
+    let url: string | null = null;
+    try {
+      const blob = await encodeCanvasByFormat(canvasRef.current, 'image/jpeg', 92);
+      url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${selected.platform.toLowerCase()}-${selected.id}-${width}x${height}.jpg`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => { if (url) URL.revokeObjectURL(url); }, 4000);
+      await saveHistoryRecord(
+        {
+          tool: 'social-media-maker',
+          originalName: activeImage.fileName,
+          originalSize: activeImage.originalSize,
+          outputSize: blob.size,
+          width,
+          height,
+          format: 'image/jpeg',
+          previewCanvas: canvasRef.current,
+          outputBlob: blob,
+        },
+        privacyMode
+      );
+    } catch (err) {
+      if (url) URL.revokeObjectURL(url);
+      console.error('Social image export failed:', err);
+      window.alert(err instanceof Error ? err.message : 'Could not export the image. Please try again.');
+    }
   };
 
   return (
