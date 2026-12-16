@@ -1,5 +1,6 @@
 import React from 'react';
 import {useStudio} from '../context/StudioContext';
+import {SEO_PAGES} from '../data/seoPages.js';
 import {Breadcrumbs} from './Breadcrumbs';
 import {AdUnit} from './ads/AdUnit';
 
@@ -257,7 +258,8 @@ const GUIDE_DETAILS: Record<string, {bestFor: string; prepare: string[]; tips: s
 export const ToolSeoContent: React.FC<ToolSeoContentProps> = ({route}) => {
   const {navigate, t} = useStudio();
   const content = CONTENT[route];
-  if (!content) return null;
+  const pageSeo = SEO_PAGES[route];
+  if (!content || !pageSeo) return null;
 
   return (
     <section className="mx-auto w-full max-w-5xl px-4 pb-12 pt-6 sm:px-6 lg:px-8" aria-labelledby="tool-seo-heading">
@@ -271,9 +273,9 @@ export const ToolSeoContent: React.FC<ToolSeoContentProps> = ({route}) => {
       />
       <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7 dark:border-slate-800 dark:bg-slate-900">
         <h2 id="tool-seo-heading" className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
-          {content.heading}
+          {pageSeo.h1}
         </h2>
-        <p className="mt-3 max-w-3xl text-sm leading-7 text-slate-600 dark:text-slate-300">{content.intro}</p>
+        <p className="mt-3 max-w-3xl text-sm leading-7 text-slate-600 dark:text-slate-300">{pageSeo.intro}</p>
 
         <h3 className="mt-6 text-base font-semibold text-slate-900 dark:text-white">How to use this tool</h3>
         <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-6 text-slate-600 dark:text-slate-300">
