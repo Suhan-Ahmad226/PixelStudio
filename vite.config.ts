@@ -8,7 +8,8 @@ import {VitePWA} from 'vite-plugin-pwa';
 export default defineConfig(({mode}) => {
   const env = loadEnv(mode, process.cwd(), '');
   const adsenseClientId = (env.VITE_ADSENSE_CLIENT_ID || env.GOOGLE_ADSENSE_CLIENT_ID || '').trim();
-  const hasRealAdSenseId = /^ca-pub-\d{16}$/.test(adsenseClientId);
+  const adsenseEnabled = String(env.VITE_ADSENSE_ENABLED || 'false').toLowerCase() === 'true';
+  const hasRealAdSenseId = adsenseEnabled && /^ca-pub-\d{16}$/.test(adsenseClientId);
 
   return {
     plugins: [
