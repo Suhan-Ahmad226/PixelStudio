@@ -1008,7 +1008,7 @@ export const EditorToolPanels: React.FC<EditorPanelProps> = ({
   }
 
   if (tab === 'compress') {
-    const targetPresets = [10, 20, 30, 50, 100, 150, 200, 250, 500, 1024, 2048];
+    const targetPresets = [5, 10, 15, 20, 25, 30, 50, 75, 100, 150, 200, 250, 500, 750, 1000, 1024, 2048];
     const savedPct = compressionResult
       ? Math.round(((doc.originalSize - compressionResult.actualSize) / Math.max(1, doc.originalSize)) * 100)
       : 0;
