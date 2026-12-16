@@ -1,9 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import {SEO_PAGES} from '../src/data/seoPages.js';
 
 const DIST = path.resolve('dist');
 const SITE = 'https://bgpic.vercel.app';
-const OG_IMAGE = `${SITE}/src/assets/images/hero_studio_showcase_1797271890584.jpg`;
+const OG_IMAGE = `${SITE}/icon.svg`;
 
 const pages = [
   {path:'/',title:'Free Online Image Tools: Edit, Resize & Compress | BGPic',description:'Free online image tools to remove backgrounds, resize and compress photos to exact KB, convert JPG and PNG, enhance images, and create passport photos. No sign-up.',h1:'Free Online Image Editing Tools',intro:'Edit, resize, compress, convert and enhance images directly in your browser with BGPic. Create passport photos, remove backgrounds, process multiple files and work with PDF or OCR tools without creating an account.',links:[['All image tools','/tools'],['Background remover','/tools/background-remover'],['Image compressor','/tools/image-compressor'],['Image resizer','/tools/image-resizer'],['Photo editor','/tools/photo-editor']]},
@@ -31,6 +32,12 @@ const pages = [
   {path:'/contact',title:'Contact & Support | BGPic',description:'Get help with BGPic image editing tools, find placeholder support contact info, report bugs, and review troubleshooting tips.',h1:'Contact and Support',intro:'For support, bug reports or feedback about BGPic image tools, use the support email placeholder (support@example.com — update with your live domain inbox before AdSense review) or the public GitHub issue tracker. Do not include sensitive images or personal details in public reports.',links:[['FAQ','/faq'],['About','/about'],['Privacy policy','/privacy'],['GitHub issue tracker','https://github.com/Suhan-Ahmad226/PixelStudio/issues']]}
 ];
 
+// Shared canonical source for route titles, descriptions, H1s and introductions.
+for (const page of pages) {
+  const canonical = SEO_PAGES[page.path];
+  if (!canonical) throw new Error(`Missing shared SEO metadata for ${page.path}`);
+  Object.assign(page, canonical);
+}
 
 const GUIDE_SECTIONS = {
   '/tools/background-remover': [
