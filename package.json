@@ -15,6 +15,7 @@
     "@imgly/background-removal": "^1.7.0",
     "@tailwindcss/vite": "^4.3.3",
     "@types/qrcode": "^1.5.6",
+    "@vercel/speed-insights": "^2.1.1",
     "@vitejs/plugin-react": "^6.1.1",
     "dotenv": "^17.2.3",
     "exifr": "^7.1.3",
