@@ -9,6 +9,11 @@ import {formatBytes} from '../engine/compressionEngine';
 import {decodeImageFile, releaseDecodedImage} from '../engine/imageDecoder';
 import {canvasToBlob} from '../engine/encoders';
 import {MAX_FILE_BYTES} from '../engine/fileValidation';
+
+const MAX_PDF_IMAGE_COUNT = 30;
+const MAX_PDF_INPUT_BYTES = 100 * 1024 * 1024;
+const MAX_PDF_PAGE_PIXELS = 16_000_000;
+const MAX_PDF_OUTPUT_BYTES = 100 * 1024 * 1024;
 import {saveHistoryRecord} from '../engine/historyDb';
 import {LazyImage} from '../components/LoadingPrimitives';
 
@@ -64,19 +69,41 @@ export const PdfToolsPage: React.FC<{initialMode: 'img-to-pdf' | 'pdf-to-img'}> 
   }, [pages]);
 
   const addImages = (files: FileList | File[]) => {
-    const arr = Array.from(files).filter(
-      (f) =>
-        f.type.startsWith('image/') ||
-        /\.(jpe?g|png|webp|avif|gif|bmp|ico|svg|heic|heif|tiff?)$/i.test(f.name)
+    const candidates = Array.from(files).filter(
+      (file) =>
+        (file.type.startsWith('image/') ||
+          /\.(jpe?g|png|webp|avif|gif|bmp|ico|svg|heic|heif|tiff?)$/i.test(file.name)) &&
+        file.size > 0 &&
+        file.size <= MAX_FILE_BYTES
     );
-    setImgList((prev) => [
-      ...prev,
-      ...arr.map((file) => ({
-        id: crypto.randomUUID(),
-        file,
-        previewUrl: URL.createObjectURL(file),
-      })),
-    ]);
+    const currentBytes = imgList.reduce((sum, item) => sum + item.file.size, 0);
+    let remainingBytes = Math.max(0, MAX_PDF_INPUT_BYTES - currentBytes);
+    const remainingSlots = Math.max(0, MAX_PDF_IMAGE_COUNT - imgList.length);
+    const accepted: File[] = [];
+
+    for (const file of candidates) {
+      if (accepted.length >= remainingSlots || file.size > remainingBytes) continue;
+      accepted.push(file);
+      remainingBytes -= file.size;
+    }
+
+    const rejectedCount = Array.from(files).length - accepted.length;
+    if (rejectedCount > 0) {
+      setError(`Added ${accepted.length} image(s). ${rejectedCount} file(s) skipped. The limit is ${MAX_PDF_IMAGE_COUNT} images and ${Math.round(MAX_PDF_INPUT_BYTES / (1024 * 1024))} MB total input; each file must be under 50 MB.`);
+    } else {
+      setError(null);
+    }
+
+    if (accepted.length) {
+      setImgList((prev) => [
+        ...prev,
+        ...accepted.map((file) => ({
+          id: crypto.randomUUID(),
+          file,
+          previewUrl: URL.createObjectURL(file),
+        })),
+      ]);
+    }
   };
 
   const moveImg = (idx: number, dir: -1 | 1) => {
@@ -101,14 +128,18 @@ export const PdfToolsPage: React.FC<{initialMode: 'img-to-pdf' | 'pdf-to-img'}> 
           const c = document.createElement('canvas');
           c.width = decoded.width;
           c.height = decoded.height;
-          const ctx = c.getContext('2d');
-          if (!ctx) continue;
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, c.width, c.height);
-          ctx.drawImage(decoded.imageElement, 0, 0);
-          const jpgBlob = await canvasToBlob(c, 'image/jpeg', 0.9);
-          c.width = 0;
-          c.height = 0;
+          let jpgBlob: Blob;
+          try {
+            const ctx = c.getContext('2d');
+            if (!ctx) throw new Error('Canvas context unavailable while creating the PDF.');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, c.width, c.height);
+            ctx.drawImage(decoded.imageElement, 0, 0);
+            jpgBlob = await canvasToBlob(c, 'image/jpeg', 0.9);
+          } finally {
+            c.width = 0;
+            c.height = 0;
+          }
           const jpgBytes = await jpgBlob.arrayBuffer();
           const embedded = await pdfDoc.embedJpg(jpgBytes);
 
@@ -184,13 +215,19 @@ export const PdfToolsPage: React.FC<{initialMode: 'img-to-pdf' | 'pdf-to-img'}> 
       const arrayBuffer = await file.arrayBuffer();
       const loadingTask = pdfjsLib.getDocument({data: arrayBuffer});
       const pdf = await loadingTask.promise;
+      let accumulatedOutputBytes = 0;
       try {
         const total = Math.min(pdf.numPages, 30); // Browser safety cap
 
         for (let i = 1; i <= total; i++) {
           setExtractProgress({current: i, total});
           const page = await pdf.getPage(i);
-          const viewport = page.getViewport({scale: extractScale});
+          const baseViewport = page.getViewport({scale: 1});
+          const requestedPixels = baseViewport.width * baseViewport.height * extractScale * extractScale;
+          const safeScale = requestedPixels > MAX_PDF_PAGE_PIXELS
+            ? extractScale * Math.sqrt(MAX_PDF_PAGE_PIXELS / requestedPixels)
+            : extractScale;
+          const viewport = page.getViewport({scale: safeScale});
           const canvas = document.createElement('canvas');
           canvas.width = Math.round(viewport.width);
           canvas.height = Math.round(viewport.height);
@@ -205,6 +242,10 @@ export const PdfToolsPage: React.FC<{initialMode: 'img-to-pdf' | 'pdf-to-img'}> 
           try {
             await page.render({canvasContext: ctx, viewport, canvas}).promise;
             const blob = await canvasToBlob(canvas, extractFormat, 0.92);
+            if (accumulatedOutputBytes + blob.size > MAX_PDF_OUTPUT_BYTES) {
+              throw new Error('PDF extraction reached the 100 MB output limit. Download fewer pages or choose a lower render scale.');
+            }
+            accumulatedOutputBytes += blob.size;
             extracted.push({
               pageNumber: i,
               previewUrl: URL.createObjectURL(blob),
@@ -321,6 +362,7 @@ export const PdfToolsPage: React.FC<{initialMode: 'img-to-pdf' | 'pdf-to-img'}> 
                 type="file"
                 multiple
                 accept="image/*"
+                disabled={isBuildingPdf || imgList.length >= MAX_PDF_IMAGE_COUNT}
                 className="hidden"
                 onChange={(e) => {
                   if (e.target.files?.length) addImages(e.target.files);
@@ -368,6 +410,7 @@ export const PdfToolsPage: React.FC<{initialMode: 'img-to-pdf' | 'pdf-to-img'}> 
             {imgList.length > 0 && (
               <button
                 type="button"
+                disabled={isBuildingPdf}
                 onClick={() => {
                   imgList.forEach((item) => URL.revokeObjectURL(item.previewUrl));
                   setImgList([]);
@@ -444,6 +487,7 @@ export const PdfToolsPage: React.FC<{initialMode: 'img-to-pdf' | 'pdf-to-img'}> 
               <input
                 type="file"
                 accept="application/pdf,.pdf"
+                disabled={Boolean(extractProgress)}
                 className="hidden"
                 onChange={(e) => {
                   const f = e.target.files?.[0];
