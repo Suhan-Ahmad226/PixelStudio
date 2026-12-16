@@ -11,7 +11,7 @@ import {HomePage} from './pages/HomePage';
 import {NotFoundPage} from './pages/NotFoundPage';
 import {ToolSeoContent} from './components/ToolSeoContent';
 import {AdSenseProvider} from './components/ads/AdSenseProvider';
-import {trackPageView, trackToolPageView} from './utils/googleAnalytics';
+import {trackGoogleAnalyticsPageView, trackGoogleAnalyticsToolView} from './utils/googleAnalytics';
 
 const UniversalEditor = lazy(() =>
   import('./components/UniversalEditor').then((m) => ({default: m.UniversalEditor}))
@@ -91,8 +91,8 @@ const AppRouter: React.FC = () => {
   const {route, isKnownRoute, globalError, clearGlobalError} = useStudio();
 
   useEffect(() => {
-    trackPageView(route, document.title);
-    trackToolPageView(route);
+    trackGoogleAnalyticsPageView(route, document.title);
+    trackGoogleAnalyticsToolView(route);
   }, [route]);
 
   const renderRoute = () => {
