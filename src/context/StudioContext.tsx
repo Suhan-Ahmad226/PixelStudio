@@ -219,7 +219,7 @@ export const StudioProvider: React.FC<{children: React.ReactNode}> = ({children}
       isAccessibleForFree: true,
       offers: {'@type': 'Offer', price: '0', priceCurrency: 'USD'},
     };
-    let schema = document.getElementById('route-structured-data');
+    let schema = document.querySelector<HTMLScriptElement>('#route-structured-data');
     if (!schema) {
       schema = document.createElement('script');
       schema.id = 'route-structured-data';
