@@ -34,14 +34,14 @@ export const SEO_PAGES = {
     "intro": "Resize photos for websites, online forms, documents and print projects. Set the required width and height, choose the sizing unit and check the output before exporting."
   },
   "/tools/image-compressor": {
-    "title": "Compress Image to 50KB or 100KB Online | BGPic",
+    "title": "Compress Image to 20KB, 50KB or 100KB Online | BGPic",
     "description": "Compress JPG, PNG, and WebP images online to a target file size such as 20KB, 50KB, or 100KB. Free image size reducer.",
     "h1": "Compress an Image to a Target KB Size",
-    "intro": "Reduce photo file size for online forms, email, websites and uploads. Set a target such as 20KB, 50KB, 100KB or 200KB and review the result before submitting it."
+    "intro": "Reduce photo file size for online forms, email, websites and uploads. Set a target such as 20KB, 50KB, 100KB or 200KB. The achievable result depends on image dimensions, detail and format, and the tool reports when a target cannot be reached."
   },
   "/tools/image-converter": {
     "title": "Free Image Converter: JPG, PNG, WebP & AVIF | BGPic",
-    "description": "Convert images between JPG, PNG, WebP, AVIF, and other supported formats online. Free image format conversion in your browser.",
+    "description": "Convert AVIF to JPG, JPG to PNG, PNG to JPG, and other supported image formats online. Free image format conversion in your browser.",
     "h1": "Convert Images Between JPG, PNG and WebP",
     "intro": "Convert an image to a format that works with your website, app, document or device. Choose a supported output format and download the converted file."
   },
