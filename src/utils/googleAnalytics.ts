@@ -63,6 +63,13 @@ export function trackGoogleAnalyticsPageView(routePath: string, pageTitle: strin
   window.gtag('event', 'page_view', {
     page_title: pageTitle,
     page_path: normalized,
-    page_location: window.location.href,
+    page_location: window.location.origin + normalized,
   });
+}
+
+/** Records a tool-page view separately so the most-used tools can be compared. */
+export function trackGoogleAnalyticsToolView(routePath: string): void {
+  if (!routePath.startsWith('/tools/')) return;
+  if (!ensureGoogleAnalyticsInitialized() || typeof window === 'undefined' || !window.gtag) return;
+  window.gtag('event', 'tool_page_view', {tool_path: routePath});
 }
