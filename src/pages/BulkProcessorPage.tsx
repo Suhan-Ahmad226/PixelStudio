@@ -4,8 +4,11 @@ import {Download, Pause, Play, RotateCw, Trash2, Upload, X} from 'lucide-react';
 import {compressByMode, formatBytes} from '../engine/compressionEngine';
 import {decodeImageFile, releaseDecodedImage} from '../engine/imageDecoder';
 import {encodeCanvasByFormat, getExtensionForFormat} from '../engine/encoders';
-import {sanitizeFilename, stripExtension} from '../engine/fileValidation';
+import {MAX_FILE_BYTES, sanitizeFilename, stripExtension} from '../engine/fileValidation';
 import {OutputFormat} from '../types/studio';
+
+const MAX_BULK_FILES = 50;
+const MAX_BULK_INPUT_BYTES = 100 * 1024 * 1024;
 
 interface BulkItem {
   id: string;
@@ -30,6 +33,7 @@ export const BulkProcessorPage: React.FC = () => {
 
   const [isRunning, setIsRunning] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
+  const [queueMessage, setQueueMessage] = useState<string | null>(null);
   const pausedRef = useRef(false);
   const cancelledRef = useRef(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -43,13 +47,42 @@ export const BulkProcessorPage: React.FC = () => {
   }, []);
 
   const addFiles = (files: FileList | File[]) => {
-    const arr = Array.from(files).slice(0, 50); // Memory safety cap per batch
-    const newItems: BulkItem[] = arr.map((file) => ({
-      id: crypto.randomUUID(),
-      file,
-      status: 'queued',
-    }));
-    setItems((prev) => [...prev, ...newItems]);
+    if (isRunning) {
+      setQueueMessage('Wait until the current batch stops before adding more images.');
+      return;
+    }
+
+    const incoming = Array.from(files);
+    const remainingSlots = Math.max(0, MAX_BULK_FILES - items.length);
+    let remainingBytes = Math.max(0, MAX_BULK_INPUT_BYTES - items.reduce((sum, item) => sum + item.file.size, 0));
+    const accepted: File[] = [];
+    let rejectedCount = 0;
+
+    for (const file of incoming) {
+      if (accepted.length >= remainingSlots || file.size > MAX_FILE_BYTES || file.size > remainingBytes) {
+        rejectedCount++;
+        continue;
+      }
+      accepted.push(file);
+      remainingBytes -= file.size;
+    }
+
+    if (accepted.length) {
+      const newItems: BulkItem[] = accepted.map((file) => ({
+        id: crypto.randomUUID(),
+        file,
+        status: 'queued',
+      }));
+      setItems((prev) => [...prev, ...newItems]);
+    }
+
+    setQueueMessage(
+      rejectedCount
+        ? `${accepted.length} image(s) added. ${rejectedCount} file(s) skipped because the queue is limited to ${MAX_BULK_FILES} images and ${Math.round(MAX_BULK_INPUT_BYTES / (1024 * 1024))} MB total input.`
+        : accepted.length
+          ? `${accepted.length} image(s) added to the queue.`
+          : 'The queue is full. Remove some images before adding more.'
+    );
   };
 
   const runQueue = async () => {
@@ -85,59 +118,61 @@ export const BulkProcessorPage: React.FC = () => {
           const canvas = document.createElement('canvas');
           canvas.width = outW;
           canvas.height = outH;
-          const ctx = canvas.getContext('2d');
-          if (!ctx) throw new Error('Canvas unavailable');
+          try {
+            const ctx = canvas.getContext('2d');
+            if (!ctx) throw new Error('Canvas unavailable');
 
-          if (format === 'image/jpeg' || format === 'image/bmp') {
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, outW, outH);
+            if (format === 'image/jpeg' || format === 'image/bmp') {
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, outW, outH);
+            }
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(decoded.imageElement, 0, 0, outW, outH);
+
+            if (watermark.trim()) {
+              const size = Math.max(14, Math.round(Math.min(outW, outH) * 0.04));
+              ctx.save();
+              ctx.globalAlpha = 0.45;
+              ctx.font = `600 ${size}px sans-serif`;
+              ctx.fillStyle = '#ffffff';
+              ctx.shadowColor = 'rgba(0,0,0,0.4)';
+              ctx.shadowBlur = 4;
+              ctx.textAlign = 'right';
+              ctx.textBaseline = 'bottom';
+              ctx.fillText(watermark.trim(), outW - size * 0.6, outH - size * 0.5);
+              ctx.restore();
+            }
+
+            let blob: Blob;
+            if (typeof targetKB === 'number' && targetKB > 0) {
+              const comp = await compressByMode(canvas, format, 'target-size', quality, targetKB);
+              blob = comp.blob;
+            } else {
+              blob = await encodeCanvasByFormat(canvas, format, quality);
+            }
+
+            const ext = getExtensionForFormat(format);
+            const base = sanitizeFilename(`${renamePrefix}${stripExtension(item.file.name)}`);
+
+            setItems((prev) =>
+              prev.map((x) =>
+                x.id === item.id
+                  ? {
+                      ...x,
+                      status: 'done',
+                      outputBlob: blob,
+                      outputName: `${base}.${ext}`,
+                      outputWidth: outW,
+                      outputHeight: outH,
+                    }
+                  : x
+              )
+            );
+          } finally {
+            canvas.width = 0;
+            canvas.height = 0;
           }
-          ctx.imageSmoothingEnabled = true;
-          ctx.imageSmoothingQuality = 'high';
-          ctx.drawImage(decoded.imageElement, 0, 0, outW, outH);
-
-          if (watermark.trim()) {
-            const size = Math.max(14, Math.round(Math.min(outW, outH) * 0.04));
-            ctx.save();
-            ctx.globalAlpha = 0.45;
-            ctx.font = `600 ${size}px sans-serif`;
-            ctx.fillStyle = '#ffffff';
-            ctx.shadowColor = 'rgba(0,0,0,0.4)';
-            ctx.shadowBlur = 4;
-            ctx.textAlign = 'right';
-            ctx.textBaseline = 'bottom';
-            ctx.fillText(watermark.trim(), outW - size * 0.6, outH - size * 0.5);
-            ctx.restore();
-          }
-
-          let blob: Blob;
-          if (typeof targetKB === 'number' && targetKB > 0) {
-            const comp = await compressByMode(canvas, format, 'target-size', quality, targetKB);
-            blob = comp.blob;
-          } else {
-            blob = await encodeCanvasByFormat(canvas, format, quality);
-          }
-
-          canvas.width = 0;
-          canvas.height = 0;
-
-          const ext = getExtensionForFormat(format);
-          const base = sanitizeFilename(`${renamePrefix}${stripExtension(item.file.name)}`);
-
-          setItems((prev) =>
-            prev.map((x) =>
-              x.id === item.id
-                ? {
-                    ...x,
-                    status: 'done',
-                    outputBlob: blob,
-                    outputName: `${base}.${ext}`,
-                    outputWidth: outW,
-                    outputHeight: outH,
-                  }
-                : x
-            )
-          );
         } finally {
           releaseDecodedImage(decoded);
         }
@@ -206,8 +241,9 @@ export const BulkProcessorPage: React.FC = () => {
 
         <button
           type="button"
+          disabled={isRunning || items.length >= MAX_BULK_FILES}
           onClick={() => fileInputRef.current?.click()}
-          className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-800 whitespace-nowrap shrink-0 dark:bg-blue-600"
+          className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-800 whitespace-nowrap shrink-0 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-blue-600"
         >
           <Upload className="h-4 w-4" />
           Add Images
@@ -216,6 +252,7 @@ export const BulkProcessorPage: React.FC = () => {
           ref={fileInputRef}
           type="file"
           multiple
+          disabled={isRunning || items.length >= MAX_BULK_FILES}
           accept="image/*,.heic,.heif,.avif,.svg,.ico,.bmp,.tiff"
           className="hidden"
           onChange={(e) => {
@@ -224,6 +261,12 @@ export const BulkProcessorPage: React.FC = () => {
           }}
         />
       </div>
+
+      {queueMessage && (
+        <div role="status" aria-live="polite" className="mt-4 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-800 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-200">
+          {queueMessage}
+        </div>
+      )}
 
       <div className="mt-8 grid gap-8 lg:grid-cols-12">
         {/* Batch Settings */}
