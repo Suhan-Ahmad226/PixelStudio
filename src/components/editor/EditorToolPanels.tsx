@@ -29,7 +29,7 @@ import {
   OutputFormat,
   ResizeUnit,
 } from '../../types/studio';
-import {HERO_SHOWCASE_IMAGE, SAMPLE_IMAGES} from '../../data/presets';
+import {SAMPLE_IMAGES} from '../../data/presets';
 import {BgQualityMode} from '../../engine/backgroundEngine';
 import {formatBytes} from '../../engine/compressionEngine';
 import {isAvifEncodingSupported} from '../../engine/encoders';
@@ -161,7 +161,7 @@ export const EditorToolPanels: React.FC<EditorPanelProps> = ({
   if (tab === 'background') {
     const bg = state.background;
     const presetBackdrops = [
-      {label: 'Studio Loft', url: HERO_SHOWCASE_IMAGE},
+      {label: 'Sample Landscape', url: SAMPLE_IMAGES[2].url},
       {label: 'Scenic Backdrop', url: SAMPLE_IMAGES[2].url},
     ];
 
