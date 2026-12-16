@@ -1,0 +1,43 @@
+# Pixel Studio (BGPic)
+
+> Free browser-based image editing tools for resizing, compression, background editing, format conversion, passport photo preparation, PDF conversion, OCR and image utilities.
+
+Canonical website: https://bgpic.vercel.app/
+
+## Main pages
+- [Home](https://bgpic.vercel.app/): Overview of free online image editing tools.
+- [All tools](https://bgpic.vercel.app/tools): Directory of available image tools.
+- [About](https://bgpic.vercel.app/about): Product purpose and overview.
+- [FAQ](https://bgpic.vercel.app/faq): Common questions about image workflows.
+- [Privacy policy](https://bgpic.vercel.app/privacy): Privacy and browser-processing information.
+- [Terms](https://bgpic.vercel.app/terms): Terms of use.
+- [Contact](https://bgpic.vercel.app/contact): Support information.
+
+## Tool documentation
+- [Background remover](https://bgpic.vercel.app/tools/background-remover): Remove an image background and export a transparent cutout.
+- [Background changer](https://bgpic.vercel.app/tools/background-changer): Replace a photo background with a color, gradient or custom image.
+- [Image resizer](https://bgpic.vercel.app/tools/image-resizer): Resize images to specified dimensions.
+- [Image compressor](https://bgpic.vercel.app/tools/image-compressor): Reduce image file size to a target KB value.
+- [Image converter](https://bgpic.vercel.app/tools/image-converter): Convert supported image formats.
+- [AI photo enhancer](https://bgpic.vercel.app/tools/ai-photo-enhancer): Enhance and upscale images where supported.
+- [Photo editor](https://bgpic.vercel.app/tools/photo-editor): Crop, rotate, filter and adjust photos.
+- [Passport photo maker](https://bgpic.vercel.app/tools/passport-photo-maker): Prepare passport and visa photo layouts. Users must verify official requirements.
+- [Bulk image editor](https://bgpic.vercel.app/tools/bulk-image-editor): Process multiple images in a batch.
+- [Social media image maker](https://bgpic.vercel.app/tools/social-media-image-maker): Create graphics using platform size presets.
+- [Image to PDF](https://bgpic.vercel.app/tools/image-to-pdf): Combine images into a PDF.
+- [PDF to JPG](https://bgpic.vercel.app/tools/pdf-to-jpg): Export PDF pages as images.
+- [Image to text OCR](https://bgpic.vercel.app/tools/image-to-text): Recognize text in supported images.
+- [Image metadata viewer](https://bgpic.vercel.app/tools/image-metadata-viewer): Inspect image EXIF and metadata.
+- [Image color tools](https://bgpic.vercel.app/tools/image-color-tools): Color, QR, barcode and related utilities.
+
+## Important usage notes
+- Tool availability and supported input/output formats are shown in each tool interface.
+- Image enhancement and OCR results can require human review.
+- Passport and visa photo rules are set by the issuing authority and can change.
+- Do not claim that any tool guarantees official document acceptance or perfect restoration.
+- The history page is private and excluded from search indexing.
+
+## Crawling
+- Sitemap: https://bgpic.vercel.app/sitemap.xml
+- Robots: https://bgpic.vercel.app/robots.txt
+- This file: https://bgpic.vercel.app/llms.txt
