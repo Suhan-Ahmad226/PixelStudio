@@ -129,11 +129,11 @@ const GUIDE_SECTIONS = {
   ],
   '/faq': [
     {heading:'Do I need an account to use Pixel Studio?', text:'No account or subscription is required. Open a tool from the Tools page, add a file and use the available settings.'},
-    {heading:'What are the general image limits?', text:'The general image validation limit is 50MB per file, 12,000 pixels per dimension and 32 megapixels total. Individual tools may apply stricter limits.'},
-    {heading:'What are the batch and PDF limits?', text:'Bulk processing is limited to 50 files and 100MB total per batch. PDF-to-image processing is limited to 30 pages and 100MB input/output.'},
-    {heading:'Why might a target KB size not be reached?', text:'The achievable size depends on image dimensions, format and visual complexity. Try JPG or WebP for photographs, or reduce dimensions if the target is strict.'},
+    {heading:'What are the general image processing limits?', text:'The general image validation limit is 50MB per file, 12,000 pixels per dimension and 32 megapixels total. Individual tools may apply stricter limits.'},
+    {heading:'What are the bulk processing and PDF limits?', text:'Bulk processing is limited to 50 files and 100MB total per batch. PDF-to-image processing is limited to 30 pages and 100MB input/output.'},
+    {heading:'Why might an image not reach the exact target KB size?', text:'The achievable size depends on image dimensions, format and visual complexity. Try JPG or WebP for photographs, or reduce dimensions if the target is strict.'},
     {heading:'Does every tool work offline?', text:'Not necessarily. Some tools may need to download model or language data, and third-party features require a network connection.'},
-    {heading:'How long is history stored?', text:'Recent history may remain in browser storage for up to 24 hours and up to 20 records. Enable Private Mode to stop new history records from being saved.'},
+    {heading:'How long is editing history stored?', text:'Recent history may remain in browser storage for up to 24 hours and up to 20 records. Enable Private Mode to stop new history records from being saved.'},
   ],
   '/contact': [
     {heading:'Prepare a useful issue report', bullets:['Name the tool and browser you used.','List the steps that reproduce the issue and include the exact error message.','Mention the file type and approximate size. Do not attach private images, confidential documents, passwords or access tokens.']},
