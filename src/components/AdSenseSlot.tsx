@@ -12,8 +12,8 @@ interface AdSenseSlotProps {
 }
 
 /**
- * Renders only after a real AdSense publisher ID and ad slot ID are configured.
- * Never put placeholder IDs here. The site must be approved by AdSense first.
+ * Loads ads only after explicit enablement, site approval, consent setup and real IDs.
+ * Never put placeholder publisher or slot IDs here.
  */
 export const AdSenseSlot: React.FC<AdSenseSlotProps> = ({slot, label = 'Advertisement'}) => {
   const enabled = import.meta.env.VITE_ADSENSE_ENABLED === 'true';
