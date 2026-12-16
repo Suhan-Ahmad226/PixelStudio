@@ -67,13 +67,13 @@ function buildHtml(template, page) {
   for (const [selector, attr, key, value] of tags) {
     const re = new RegExp(`<meta[^>]*${attr}=["']${key}["'][^>]*>`, 'i');
     const element = `<meta ${attr}="${key}" content="${escapeHtml(value)}" />`;
-    html = re.test(html) ? html.replace(re, element) : html.replace('</head>', `  ${element}\\n  </head>`);
+    html = re.test(html) ? html.replace(re, element) : html.replace('</head>', `  ${element}\n  </head>`);
   }
   const canonicalTag = `<link rel="canonical" href="${escapeHtml(canonical)}" />`;
-  html = /<link[^>]+rel=["']canonical["']/i.test(html) ? html.replace(/<link[^>]+rel=["']canonical["'][^>]*>/i, canonicalTag) : html.replace('</head>', `  ${canonicalTag}\\n  </head>`);
-  const jsonLd = schema.map((item) => `<script type="application/ld+json">${JSON.stringify(item).replace(/</g,'\\u003c')}</script>`).join('\\n    ');
+  html = /<link[^>]+rel=["']canonical["']/i.test(html) ? html.replace(/<link[^>]+rel=["']canonical["'][^>]*>/i, canonicalTag) : html.replace('</head>', `  ${canonicalTag}\n  </head>`);
+  const jsonLd = schema.map((item) => `<script type="application/ld+json">${JSON.stringify(item).replace(/</g,'\\u003c')}</script>`).join('\n    ');
   html = html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/i, '');
-  html = html.replace('</head>', `  ${jsonLd}\\n  </head>`);
+  html = html.replace('</head>', `  ${jsonLd}\n  </head>`);
   const content = `<main id="prerendered-content"><article><h1>${escapeHtml(page.h1)}</h1><p>${escapeHtml(page.intro)}</p>${makeSteps(page.steps)}${makeFaq(page.faqs)}${makeLinks(page.links)}</article></main>`;
   html = html.replace('<div id="root"></div>', `<div id="root">${content}</div>`);
   return html;
