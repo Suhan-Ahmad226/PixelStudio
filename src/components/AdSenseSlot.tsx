@@ -16,6 +16,7 @@ interface AdSenseSlotProps {
  * Never put placeholder IDs here. The site must be approved by AdSense first.
  */
 export const AdSenseSlot: React.FC<AdSenseSlotProps> = ({slot, label = 'Advertisement'}) => {
+  const enabled = import.meta.env.VITE_ADSENSE_ENABLED === 'true';
   const clientId = import.meta.env.VITE_ADSENSE_CLIENT_ID as string | undefined;
   const pushed = useRef(false);
 
@@ -38,7 +39,7 @@ export const AdSenseSlot: React.FC<AdSenseSlotProps> = ({slot, label = 'Advertis
     } catch {
       // AdSense can be unavailable when blocked by the browser or consent settings.
     }
-  }, [clientId, slot]);
+  }, [enabled, clientId, slot]);
 
   if (!/^ca-pub-\d{16}$/.test(clientId || '') || !/^\d{6,20}$/.test(slot || '')) return null;
 
