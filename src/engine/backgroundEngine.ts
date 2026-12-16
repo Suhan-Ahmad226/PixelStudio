@@ -1,4 +1,5 @@
 export type BgQualityMode = 'fast' | 'hd';
+type BgExecutionDevice = 'gpu' | 'cpu';
 
 export interface BgRemovalProgress {
   stage: string;
@@ -8,11 +9,14 @@ export interface BgRemovalProgress {
 const INFER_DIM = 1024;
 const MAX_MASK_DIM = 1600;
 
-const preloadPromises = new Map<string, Promise<void>>();
+const devicePromises = new Map<BgQualityMode, Promise<BgExecutionDevice>>();
 let ortConfiguredPromise: Promise<void> | null = null;
 let activeInferenceChain: Promise<void> = Promise.resolve();
 
-function getModelName(quality: BgQualityMode): 'isnet_quint8' | 'isnet_fp16' {
+function getModelName(quality: BgQualityMode, device: BgExecutionDevice): 'isnet_quint8' | 'isnet_fp16' {
+  // The quantized model remains the low-memory CPU choice. Use FP16 for WebGPU,
+  // because quantized operator coverage differs between browser GPU adapters.
+  if (device === 'gpu') return 'isnet_fp16';
   return quality === 'hd' ? 'isnet_fp16' : 'isnet_quint8';
 }
 
@@ -24,18 +28,31 @@ function getSafeWasmThreadCount(): number {
   return 1;
 }
 
+async function isWebGPUAvailable(): Promise<boolean> {
+  if (typeof navigator === 'undefined') return false;
+  const gpu = (navigator as Navigator & {
+    gpu?: {requestAdapter?: () => Promise<unknown | null>};
+  }).gpu;
+  if (!gpu || typeof gpu.requestAdapter !== 'function') return false;
+  try {
+    return Boolean(await gpu.requestAdapter());
+  } catch {
+    return false;
+  }
+}
+
 /**
- * Canonical config shared identically between preload() and segmentForeground()
- * so @imgly/background-removal's JSON.stringify memoization always hits the warmed session.
- * Uses WASM SIMD ('cpu') for crash-free cross-browser stability (avoids WebGPU OOM / GPU process crashes).
+ * Keep preload() and segmentForeground() configuration identical so IMG.LY's
+ * internal session cache can reuse the warmed model.
  */
 function buildImglyConfig(
   quality: BgQualityMode,
+  device: BgExecutionDevice,
   progress?: (key: string, current: number, total: number) => void
 ) {
   return {
-    model: getModelName(quality),
-    device: 'cpu' as const,
+    model: getModelName(quality, device),
+    device,
     rescale: false,
     output: {
       format: 'image/x-rgba8' as const,
@@ -94,7 +111,6 @@ function configureOnnxRuntime(): Promise<void> {
       const origCreate = sessionCls?.create;
       if (sessionCls && typeof origCreate === 'function' && !origCreate.__pixelStudioSeverityPatched) {
         const wrappedCreate = function (this: unknown, ...args: unknown[]) {
-          // Re-apply safe thread cap right before session creation since @imgly overrides numThreads
           if (ort.env) {
             ort.env.logLevel = 'error';
             if (ort.env.wasm) {
@@ -116,36 +132,62 @@ function configureOnnxRuntime(): Promise<void> {
         sessionCls.create = wrappedCreate;
       }
     } catch {
-      // Non-fatal: background removal can still proceed with ORT defaults
+      // Non-fatal: IMG.LY can still initialize ONNX Runtime with its defaults.
     }
   })();
 
   return ortConfiguredPromise;
 }
 
-export function preloadBackgroundRemovalEngine(quality: BgQualityMode = 'fast'): void {
-  const key = quality;
-  if (preloadPromises.has(key)) return;
-  const promise = (async () => {
+async function initializeBackgroundEngine(quality: BgQualityMode): Promise<BgExecutionDevice> {
+  await configureOnnxRuntime();
+  const mod = await import('@imgly/background-removal');
+  const preferredDevice: BgExecutionDevice = (await isWebGPUAvailable()) ? 'gpu' : 'cpu';
+
+  if (preferredDevice === 'gpu') {
     try {
-      await configureOnnxRuntime();
-      const mod = await import('@imgly/background-removal');
       if (typeof mod.preload === 'function') {
-        await mod.preload(buildImglyConfig(quality));
+        await mod.preload(buildImglyConfig(quality, 'gpu'));
       }
+      return 'gpu';
     } catch {
-      preloadPromises.delete(key);
+      // WebGPU can be exposed by a browser but unavailable for this model/adapter.
+      // Fall through to the CPU/WASM implementation instead of failing the tool.
     }
-  })();
-  preloadPromises.set(key, promise);
+  }
+
+  if (typeof mod.preload === 'function') {
+    await mod.preload(buildImglyConfig(quality, 'cpu'));
+  }
+  return 'cpu';
+}
+
+function resolveBackgroundEngineDevice(quality: BgQualityMode): Promise<BgExecutionDevice> {
+  const existing = devicePromises.get(quality);
+  if (existing) return existing;
+
+  const pending = initializeBackgroundEngine(quality);
+  devicePromises.set(quality, pending);
+  void pending.catch(() => {
+    if (devicePromises.get(quality) === pending) devicePromises.delete(quality);
+  });
+  return pending;
+}
+
+export function preloadBackgroundRemovalEngine(quality: BgQualityMode = 'fast'): void {
+  // Preload lazily only after the Background tab is opened. The selected device
+  // is cached for this page session and reused by the actual inference call.
+  void resolveBackgroundEngineDevice(quality).catch(() => {
+    // Preloading is opportunistic; the foreground action will surface real errors.
+  });
 }
 
 /**
  * Cleans up raw ISNet neural alpha:
  * - Suppresses faint background haze (alpha < 14 -> 0)
  * - Snaps solid foreground interiors (alpha > 242 -> 255)
- * - Applies crisp S-curve contrast on edge matte while preserving hair detail
- * - Despeckles isolated 1px background dots and fills 1px interior pinholes
+ * - Applies a smooth contrast curve to edge matte while preserving hair detail
+ * - Removes isolated 1px background dots and fills 1px interior pinholes
  */
 function refineAlphaMaskInPlace(rgba: Uint8ClampedArray, w: number, h: number): void {
   const total = w * h;
@@ -210,7 +252,7 @@ export async function runLocalAiBackgroundRemoval(
   onProgress?: (p: BgRemovalProgress) => void,
   quality: BgQualityMode = 'fast'
 ): Promise<HTMLCanvasElement> {
-  // Serialize inference calls so simultaneous runs never spike WASM memory
+  // Serialize inference calls so simultaneous runs never spike WASM/GPU memory.
   let releaseLock!: () => void;
   const previous = activeInferenceChain;
   activeInferenceChain = new Promise<void>((resolve) => {
@@ -222,7 +264,8 @@ export async function runLocalAiBackgroundRemoval(
     onProgress?.({stage: 'Preparing AI engine...', progress: 8});
 
     await configureOnnxRuntime();
-    const {segmentForeground} = await import('@imgly/background-removal');
+    const {segmentForeground, preload} = await import('@imgly/background-removal');
+    let device = await resolveBackgroundEngineDevice(quality);
 
     const origW = Math.max(1, sourceImage.naturalWidth || sourceImage.width || INFER_DIM);
     const origH = Math.max(1, sourceImage.naturalHeight || sourceImage.height || INFER_DIM);
@@ -267,10 +310,33 @@ export async function runLocalAiBackgroundRemoval(
       onProgress?.({stage: label, progress: pct});
     };
 
-    const resultBlob = await segmentForeground(
-      rawInputBlob,
-      buildImglyConfig(quality, progressHandler)
-    );
+    const inputForModel = rawInputBlob;
+    let resultBlob: Blob;
+    try {
+      resultBlob = await segmentForeground(
+        inputForModel,
+        buildImglyConfig(quality, device, progressHandler)
+      );
+    } catch (gpuError) {
+      if (device !== 'gpu') throw gpuError;
+
+      // A GPU adapter may exist while a particular driver/model combination fails.
+      // Retry once with the known-compatible CPU/WASM path, then remember the fallback.
+      onProgress?.({stage: 'Switching to CPU compatibility mode...', progress: 52});
+      device = 'cpu';
+      devicePromises.set(quality, Promise.resolve('cpu'));
+      try {
+        if (typeof preload === 'function') {
+          await preload(buildImglyConfig(quality, 'cpu'));
+        }
+      } catch {
+        // segmentForeground can still initialize the CPU session on demand.
+      }
+      resultBlob = await segmentForeground(
+        inputForModel,
+        buildImglyConfig(quality, 'cpu', progressHandler)
+      );
+    }
 
     onProgress?.({stage: 'Refining edges...', progress: 97});
 
