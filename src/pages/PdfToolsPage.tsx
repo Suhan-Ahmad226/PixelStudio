@@ -8,6 +8,7 @@ import {useStudio} from '../context/StudioContext';
 import {formatBytes} from '../engine/compressionEngine';
 import {decodeImageFile, releaseDecodedImage} from '../engine/imageDecoder';
 import {canvasToBlob} from '../engine/encoders';
+import {MAX_FILE_BYTES} from '../engine/fileValidation';
 import {saveHistoryRecord} from '../engine/historyDb';
 import {LazyImage} from '../components/LoadingPrimitives';
 
@@ -21,7 +22,7 @@ interface PdfSourceImg {
 
 interface ExtractedPdfPage {
   pageNumber: number;
-  dataUrl: string;
+  previewUrl: string;
   blob: Blob;
   width: number;
   height: number;
@@ -56,6 +57,11 @@ export const PdfToolsPage: React.FC<{initialMode: 'img-to-pdf' | 'pdf-to-img'}> 
       imgListRef.current.forEach((item) => URL.revokeObjectURL(item.previewUrl));
     };
   }, []);
+
+  useEffect(() => {
+    const previewUrls = pages.map((page) => page.previewUrl);
+    return () => previewUrls.forEach((url) => URL.revokeObjectURL(url));
+  }, [pages]);
 
   const addImages = (files: FileList | File[]) => {
     const arr = Array.from(files).filter(
@@ -171,34 +177,51 @@ export const PdfToolsPage: React.FC<{initialMode: 'img-to-pdf' | 'pdf-to-img'}> 
     setPdfName(file.name);
     setExtractProgress({current: 0, total: 1});
     try {
-      const arrayBuffer = await file.arrayBuffer();
-      const pdf = await pdfjsLib.getDocument({data: arrayBuffer}).promise;
-      const total = Math.min(pdf.numPages, 30); // Browser safety cap
-      const extracted: ExtractedPdfPage[] = [];
-
-      for (let i = 1; i <= total; i++) {
-        setExtractProgress({current: i, total});
-        const page = await pdf.getPage(i);
-        const viewport = page.getViewport({scale: extractScale});
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.round(viewport.width);
-        canvas.height = Math.round(viewport.height);
-        const ctx = canvas.getContext('2d');
-        if (!ctx) continue;
-
-        await page.render({canvasContext: ctx, viewport, canvas}).promise;
-        const blob = await canvasToBlob(canvas, extractFormat, 0.92);
-        extracted.push({
-          pageNumber: i,
-          dataUrl: canvas.toDataURL(extractFormat, 0.85),
-          blob,
-          width: canvas.width,
-          height: canvas.height,
-        });
-        canvas.width = 0;
-        canvas.height = 0;
+      if (file.size > MAX_FILE_BYTES) {
+        throw new Error('PDF exceeds the 50 MB browser memory safety limit.');
       }
-      setPages(extracted);
+      const arrayBuffer = await file.arrayBuffer();
+      const loadingTask = pdfjsLib.getDocument({data: arrayBuffer});
+      const pdf = await loadingTask.promise;
+      try {
+        const total = Math.min(pdf.numPages, 30); // Browser safety cap
+        const extracted: ExtractedPdfPage[] = [];
+
+        for (let i = 1; i <= total; i++) {
+          setExtractProgress({current: i, total});
+          const page = await pdf.getPage(i);
+          const viewport = page.getViewport({scale: extractScale});
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(viewport.width);
+          canvas.height = Math.round(viewport.height);
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            canvas.width = 0;
+            canvas.height = 0;
+            page.cleanup();
+            continue;
+          }
+
+          try {
+            await page.render({canvasContext: ctx, viewport, canvas}).promise;
+            const blob = await canvasToBlob(canvas, extractFormat, 0.92);
+            extracted.push({
+              pageNumber: i,
+              previewUrl: URL.createObjectURL(blob),
+              blob,
+              width: canvas.width,
+              height: canvas.height,
+            });
+          } finally {
+            canvas.width = 0;
+            canvas.height = 0;
+            page.cleanup();
+          }
+        }
+        setPages(extracted);
+      } finally {
+        await pdf.destroy();
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to parse PDF document.');
     } finally {
@@ -470,7 +493,7 @@ export const PdfToolsPage: React.FC<{initialMode: 'img-to-pdf' | 'pdf-to-img'}> 
                   className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
                 >
                   <LazyImage
-                    src={p.dataUrl}
+                    src={p.previewUrl}
                     alt={`Page ${p.pageNumber}`}
                     wrapperClassName="h-56 w-full rounded border border-slate-200 bg-slate-50 dark:border-slate-800"
                     className="h-full w-full object-contain"
