@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: indexnow-${'{'}github.ref${'}'}
+  group: indexnow-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -29,6 +29,6 @@ jobs:
 
       - name: Submit changed URLs
         env:
-          GITHUB_EVENT_BEFORE: ${'{'}github.event.before${'}'}
-          GITHUB_SHA: ${'{'}github.sha${'}'}
+          GITHUB_EVENT_BEFORE: ${{ github.event.before }}
+          GITHUB_SHA: ${{ github.sha }}
         run: node scripts/submit-indexnow.mjs
