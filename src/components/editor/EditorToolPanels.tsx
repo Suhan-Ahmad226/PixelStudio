@@ -161,8 +161,8 @@ export const EditorToolPanels: React.FC<EditorPanelProps> = ({
   if (tab === 'background') {
     const bg = state.background;
     const presetBackdrops = [
+      {label: 'Sample Product', url: SAMPLE_IMAGES[1].url},
       {label: 'Sample Landscape', url: SAMPLE_IMAGES[2].url},
-      {label: 'Scenic Backdrop', url: SAMPLE_IMAGES[2].url},
     ];
 
     return (
