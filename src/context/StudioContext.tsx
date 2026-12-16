@@ -195,8 +195,11 @@ export const StudioProvider: React.FC<{children: React.ReactNode}> = ({children}
     setMeta('meta[property="og:description"]', 'content', meta.description);
     setMeta('meta[property="og:type"]', 'content', 'website');
     setMeta('meta[property="og:site_name"]', 'content', 'Pixel Studio');
+    setMeta('meta[property="og:image"]', 'content', `${SITE_URL}/src/assets/images/hero_studio_showcase_1797271890584.jpg`);
+    setMeta('meta[property="og:image:alt"]', 'content', 'Pixel Studio online image editing tools');
     setMeta('meta[property="og:url"]', 'content', canonicalUrl);
-    setMeta('meta[name="twitter:card"]', 'content', 'summary');
+    setMeta('meta[name="twitter:card"]', 'content', 'summary_large_image');
+    setMeta('meta[name="twitter:image"]', 'content', `${SITE_URL}/src/assets/images/hero_studio_showcase_1797271890584.jpg`);
     setMeta('meta[name="twitter:title"]', 'content', meta.title);
     setMeta('meta[name="twitter:description"]', 'content', meta.description);
 
