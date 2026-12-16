@@ -1,5 +1,6 @@
 import React, {Suspense, lazy} from 'react';
 import {AlertCircle, X} from 'lucide-react';
+import {Analytics} from '@vercel/analytics/react';
 import {SpeedInsights} from '@vercel/speed-insights/react';
 import {Footer} from './components/Footer';
 import {RouteLoadingFallback} from './components/LoadingPrimitives';
@@ -178,6 +179,7 @@ export default function App() {
   return (
     <StudioProvider>
       <AppRouter />
+      <Analytics />
       <SpeedInsights />
     </StudioProvider>
   );
