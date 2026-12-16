@@ -84,3 +84,8 @@ The application hides ad slots and does not load the AdSense script unless `VITE
 - Keep tool instructions aligned with the actual interface and update them whenever a tool's controls or limits change.
 - Do not add keyword stuffing, copied descriptions, fake reviews, fabricated contact details or unsupported feature claims.
 - Submit the sitemap in Google Search Console after verifying the production domain and deployment.
+
+
+## Google Analytics 4
+
+Set `VITE_GA_MEASUREMENT_ID` to the Measurement ID from Google Analytics 4 > Admin > Data Streams. The Vite build injects the official Google tag only when this value matches a GA4 Measurement ID. Automatic page-view sending is disabled in the tag and the app sends one page view per client-side route change to avoid duplicate SPA page views. Tool route views are also recorded as the custom `tool_page_view` event. Do not send names, email addresses, uploaded image contents, filenames, or other personally identifiable or sensitive information to Analytics. After changing this build-time variable, trigger a new production deployment.
