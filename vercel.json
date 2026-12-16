@@ -7,5 +7,19 @@
     { "source": "/tools/ocr", "destination": "/tools/image-to-text", "permanent": true },
     { "source": "/tools/metadata", "destination": "/tools/image-metadata-viewer", "permanent": true },
     { "source": "/tools/utilities", "destination": "/tools/image-color-tools", "permanent": true }
+  ],
+  "headers": [
+    {
+      "source": "/history",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+      ]
+    },
+    {
+      "source": "/history/:path*",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+      ]
+    }
   ]
 }
