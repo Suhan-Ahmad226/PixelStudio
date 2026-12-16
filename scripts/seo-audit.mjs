@@ -55,7 +55,7 @@ for (const route of routes) {
   if (canonical !== `${SITE}${route === '/' ? '/' : route}`) failures.push(`${route}: missing or incorrect canonical`);
   if (!h1) failures.push(`${route}: missing prerendered H1`);
   if (!html.includes('application/ld+json')) failures.push(`${route}: missing JSON-LD structured data`);
-  const jsonLdBlocks = [...html.matchAll(/<script[^>]*type=["']application\\/ld\\+json["'][^>]*>([\\s\\S]*?)<\\/script>/gi)];
+  const jsonLdBlocks = [...html.matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)];
   if (jsonLdBlocks.length === 0) failures.push(`${route}: missing parseable JSON-LD block`);
   for (const block of jsonLdBlocks) {
     try {
