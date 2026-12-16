@@ -1,5 +1,6 @@
 import React, {Suspense, lazy} from 'react';
 import {AlertCircle, X} from 'lucide-react';
+import {Analytics} from '@vercel/analytics/react';
 import {Footer} from './components/Footer';
 import {RouteLoadingFallback} from './components/LoadingPrimitives';
 import {Navbar} from './components/Navbar';
@@ -175,6 +176,7 @@ export default function App() {
   return (
     <StudioProvider>
       <AppRouter />
+      <Analytics />
     </StudioProvider>
   );
 }
