@@ -221,7 +221,7 @@ export const PdfToolsPage: React.FC<{initialMode: 'img-to-pdf' | 'pdf-to-img'}> 
         setPages(extracted);
       } finally {
         try {
-          await pdf.destroy();
+          await loadingTask.destroy();
         } catch {
           // The rendered page Blobs remain usable if PDF.js cleanup fails.
         }
