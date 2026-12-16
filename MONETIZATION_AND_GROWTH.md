@@ -49,7 +49,7 @@ The repository includes an optional responsive AdSense slot in the Tool SEO cont
 
 ## Recommended future technical work
 
-The current app changes title, description, canonical and structured data in the browser after React starts. For stronger coverage across Google and non-JavaScript crawlers, plan a route-level static prerender or server-rendering implementation. Validate it with Google's URL Inspection rendered HTML and Rich Results Test before considering the migration complete.
+The production build now generates route-specific static HTML through `scripts/prerender-routes.mjs`, followed by `scripts/seo-audit.mjs`. Each public sitemap route receives route-specific metadata, canonical directives, social metadata, readable fallback content and structured data. After deployment, verify representative URLs with Google Search Console URL Inspection and the Rich Results Test. The build-time prerender is implemented, but its production deployment and indexing still require owner-side verification.
 
 ## Owner-supplied values still required
 

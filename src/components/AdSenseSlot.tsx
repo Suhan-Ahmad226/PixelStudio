@@ -20,7 +20,7 @@ export const AdSenseSlot: React.FC<AdSenseSlotProps> = ({slot, label = 'Advertis
   const pushed = useRef(false);
 
   useEffect(() => {
-    if (!clientId || !slot || pushed.current) return;
+    if (!clientId || !/^ca-pub-\d{16}$/.test(clientId) || !/^\d{6,20}$/.test(slot || '') || pushed.current) return;
 
     const scriptId = 'google-adsense-script';
     if (!document.getElementById(scriptId)) {
@@ -40,7 +40,7 @@ export const AdSenseSlot: React.FC<AdSenseSlotProps> = ({slot, label = 'Advertis
     }
   }, [clientId, slot]);
 
-  if (!clientId || !slot) return null;
+  if (!/^ca-pub-\d{16}$/.test(clientId || '') || !/^\d{6,20}$/.test(slot || '')) return null;
 
   return (
     <aside className="my-6 min-h-24 w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-800 dark:bg-slate-950" aria-label={label}>
