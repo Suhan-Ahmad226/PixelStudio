@@ -174,7 +174,7 @@ export const InfoPage: React.FC<{page: 'about' | 'privacy' | 'terms' | 'faq' | '
         : [
             {label: '100% Free & No Watermarks', text: 'Every tool is free to use without accounts or subscriptions.'},
             {label: 'Browser-Local Processing', text: 'Cropping, resizing, compression, PDF tools, and AI background removal run directly on your device.'},
-            {label: 'Temporary Local History', text: 'Recent exports stay in local browser memory for up to 24 hours unless Private Mode is on.'},
+            {label: 'Temporary Local History', text: 'Recent export history is stored in your browser's local storage for up to 24 hours unless Private Mode is on.'},
           ],
     },
     privacy: {
@@ -183,10 +183,10 @@ export const InfoPage: React.FC<{page: 'about' | 'privacy' | 'terms' | 'faq' | '
         ? [
             {label: 'সার্ভারে ছবি আপলোড হয় না', text: 'আপনার কোনো ছবি বা ডকুমেন্ট স্থায়ীভাবে কোনো সার্ভারে সংরক্ষণ করা হয় না।'},
             {label: 'বিজ্ঞাপন ও তৃতীয় পক্ষের সেবা', text: 'ছবি সম্পাদনার জন্য অ্যাকাউন্ট প্রয়োজন হয় না এবং ফাইল স্থায়ী ক্লাউড স্টোরেজে আপলোড করা হয় না। বিজ্ঞাপন বা অ্যানালিটিক্স চালু করা হলে Google-এর মতো সেবা কুকি বা অনুরূপ প্রযুক্তি ব্যবহার করে বিজ্ঞাপন দেখাতে, পরিমাপ করতে বা প্রযোজ্য ক্ষেত্রে ব্যক্তিগতকরণ করতে পারে। সাইট ব্যবহারের আগে ব্রাউজার ও সম্মতি-সংক্রান্ত পছন্দ পর্যালোচনা করুন।'},
-            {label: 'প্রাইভেট মোড', text: 'চাইলে উপরের প্রাইভেট মোড চালু করে অস্থায়ী হিস্ট্রিও পুরোপুরি বন্ধ রাখতে পারবেন।'},
+            {label: 'প্রাইভেট মোড', text: 'চাইলে প্রাইভেট মোড চালু করে ব্রাউজারে অস্থায়ী হিস্ট্রি সংরক্ষণ বন্ধ রাখতে পারবেন।'},
           ]
         : [
-            {label: 'Zero Server Uploads', text: 'Your photos and documents stay in browser memory and are never uploaded to cloud storage.'},
+            {label: 'Zero Server Uploads', text: 'Your photos and documents are processed on your device and are not uploaded to Pixel Studio servers or stored in cloud storage.'},
             {label: 'Advertising and Third-Party Services', text: 'The image editor does not require an account and does not upload files to permanent cloud storage. If advertising or analytics services are enabled, providers such as Google may use cookies or similar technologies to deliver, measure, and personalize ads where permitted. Review your browser and consent choices before using the site.'},
             {label: 'Private Mode Switch', text: 'Turn on Private Mode anytime to pause 24-hour local browser history.'},
           ],
@@ -208,12 +208,12 @@ export const InfoPage: React.FC<{page: 'about' | 'privacy' | 'terms' | 'faq' | '
       points: isBn
         ? [
             {label: 'ছবি ৫০ বা ১০০ KB-তে কমপ্রেস করতে কী করবো?', text: 'কমপ্রেস ট্যাব থেকে Target KB বেছে নিয়ে ফরম্যাট JPG বা WebP নির্বাচন করুন।' },
-            {label: 'অফলাইনে কি কাজ করে?', text: 'হ্যাঁ, অ্যাপ ইনস্টল বা ক্যাশ হলে অফলাইনেও মূল এডিটিং, ক্রপ, রিসাইজ ও PDF টুলস কাজ করে।'},
+            {label: 'অফলাইনে কি কাজ করে?', text: 'অ্যাপ ও প্রয়োজনীয় ফাইল ক্যাশ হলে এডিটিং, ক্রপ, রিসাইজ, কমপ্রেস এবং PDF টুল অফলাইনে কাজ করতে পারে। AI Background Removal ও OCR-এর মডেল বা ভাষার ডেটা ডাউনলোড করতে ইন্টারনেট লাগতে পারে।'},
             {label: 'অস্থায়ী হিস্ট্রি কীভাবে মুছবো?', text: 'হিস্ট্রি পেজ থেকে "সব মুছুন" বাটনে ক্লিক করলেই সব রেকর্ড সঙ্গে সঙ্গে মুছে যাবে।'},
           ]
         : [
             {label: 'How do I compress to 50 KB or 100 KB?', text: 'Select Target KB in the Compress tab and use JPG or WebP for smallest file sizes.'},
-            {label: 'Does it work offline?', text: 'Yes. Core editing, crop, resize, compression, and PDF tools work offline after caching.'},
+            {label: 'Does it work offline?', text: 'Core editing, crop, resize, compression and PDF tools can work offline after the app and PDF worker have been cached. AI background removal and OCR may need an internet connection to download their models or language data.'},
             {label: 'How do I clear history?', text: 'Open History and click Clear All, or wait 24 hours for automatic removal.'},
           ],
     },
