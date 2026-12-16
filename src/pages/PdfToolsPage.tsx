@@ -69,6 +69,10 @@ export const PdfToolsPage: React.FC<{initialMode: 'img-to-pdf' | 'pdf-to-img'}> 
   }, [pages]);
 
   const addImages = (files: FileList | File[]) => {
+    if (isBuildingPdf) {
+      setError('Wait for the current PDF export to finish before changing the image list.');
+      return;
+    }
     const candidates = Array.from(files).filter(
       (file) =>
         (file.type.startsWith('image/') ||
@@ -218,6 +222,9 @@ export const PdfToolsPage: React.FC<{initialMode: 'img-to-pdf' | 'pdf-to-img'}> 
       let accumulatedOutputBytes = 0;
       try {
         const total = Math.min(pdf.numPages, 30); // Browser safety cap
+        if (pdf.numPages > total) {
+          setError(`This PDF contains ${pdf.numPages} pages. For browser stability, only the first ${total} pages will be exported.`);
+        }
 
         for (let i = 1; i <= total; i++) {
           setExtractProgress({current: i, total});
@@ -452,10 +459,10 @@ export const PdfToolsPage: React.FC<{initialMode: 'img-to-pdf' | 'pdf-to-img'}> 
                         {idx + 1}. {item.file.name}
                       </span>
                       <div className="flex items-center gap-0.5 shrink-0">
-                        <button type="button" onClick={() => moveImg(idx, -1)} className="p-1 hover:text-blue-600">
+                        <button type="button" disabled={isBuildingPdf} aria-label={`Move ${item.file.name} up`} onClick={() => moveImg(idx, -1)} className="p-1 hover:text-blue-600 disabled:opacity-40">
                           <ArrowUp className="h-3.5 w-3.5" />
                         </button>
-                        <button type="button" onClick={() => moveImg(idx, 1)} className="p-1 hover:text-blue-600">
+                        <button type="button" disabled={isBuildingPdf} aria-label={`Move ${item.file.name} down`} onClick={() => moveImg(idx, 1)} className="p-1 hover:text-blue-600 disabled:opacity-40">
                           <ArrowDown className="h-3.5 w-3.5" />
                         </button>
                         <button
