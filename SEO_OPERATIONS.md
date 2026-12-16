@@ -14,11 +14,11 @@
 
 ## Search Console and GA4 first-party data
 
-Connect the Google account that owns the BGPic Search Console property and GA4 property in the SEO reporting workspace. Select the exact `https://bgpic.vercel.app/` property. Use Search Console query + page data for keyword mapping and GA4 organic landing pages for engagement analysis. Never send uploaded image content, filenames, email addresses or other personal data to analytics.
+Connect the Google account that owns the BGPic Search Console property and GA4 property in the SEO reporting workspace. Select the exact `https://bgpic.vercel.app/` property. Use Search Console query + page data for keyword mapping and GA4 organic landing-page engagement for content decisions. Never send uploaded image content, filenames, email addresses or other personal data to analytics.
 
 ## Bing and IndexNow
 
-Verify the site in Bing Webmaster Tools or import it from the matching Google Search Console property. Submit `https://bgpic.vercel.app/sitemap.xml`. Use IndexNow only for URLs that were added, changed, redirected or removed; do not repeatedly submit the entire sitemap. Keep the IndexNow key file at the site root and verify the response in Bing Webmaster Tools.
+Verify the site in Bing Webmaster Tools or import it from the matching Google Search Console property. Submit `https://bgpic.vercel.app/sitemap.xml`. The GitHub Actions workflow `.github/workflows/indexnow.yml` sends only changed public URLs after pushes to `main`, using the verified key file in `public/`. It excludes the private `/history` route. Confirm crawl and indexing status in Bing Webmaster Tools; IndexNow is a recrawl notification, not a ranking or indexing guarantee.
 
 ## Content quality
 
