@@ -1,4 +1,3 @@
 # BGPic ads.txt
-# Replace pub-XXXXXXXXXXXXXXXX with your real Google AdSense Publisher ID after AdSense approval.
-# Do not deploy an unverified or guessed publisher ID.
-google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0
+# Add the exact Google AdSense seller declaration here only after Google issues the publisher ID.
+# Do not publish a placeholder or guessed publisher ID.
