@@ -10,6 +10,7 @@ import {StudioProvider, useStudio} from './context/StudioContext';
 import {HomePage} from './pages/HomePage';
 import {NotFoundPage} from './pages/NotFoundPage';
 import {ToolSeoContent} from './components/ToolSeoContent';
+import {AdSenseProvider} from './components/ads/AdSenseProvider';
 
 const UniversalEditor = lazy(() =>
   import('./components/UniversalEditor').then((m) => ({default: m.UniversalEditor}))
@@ -86,7 +87,7 @@ class RouteErrorBoundary extends React.Component<{children: React.ReactNode; rou
 }
 
 const AppRouter: React.FC = () => {
-  const {route, globalError, clearGlobalError} = useStudio();
+  const {route, isKnownRoute, globalError, clearGlobalError} = useStudio();
 
   const renderRoute = () => {
     switch (route) {
@@ -142,37 +143,39 @@ const AppRouter: React.FC = () => {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      <Navbar />
-      <StudioPreferencesStrip />
+    <AdSenseProvider route={route} isKnownRoute={isKnownRoute}>
+      <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+        <Navbar />
+        <StudioPreferencesStrip />
 
-      {globalError && (
-        <div
-          role="alert"
-          className="border-b border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800 dark:border-red-900 dark:bg-red-950/60 dark:text-red-200"
-        >
-          <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
-            <div className="flex items-center gap-2">
-              <AlertCircle className="h-4 w-4 shrink-0" />
-              <span>{globalError}</span>
+        {globalError && (
+          <div
+            role="alert"
+            className="border-b border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800 dark:border-red-900 dark:bg-red-950/60 dark:text-red-200"
+          >
+            <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
+              <div className="flex items-center gap-2">
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                <span>{globalError}</span>
+              </div>
+              <button type="button" onClick={clearGlobalError} aria-label="Dismiss error">
+                <X className="h-4 w-4" />
+              </button>
             </div>
-            <button type="button" onClick={clearGlobalError} aria-label="Dismiss error">
-              <X className="h-4 w-4" />
-            </button>
           </div>
+        )}
+
+        <div className="flex-1">
+          <RouteErrorBoundary routeKey={route}>
+            <Suspense fallback={<RouteLoadingFallback />}>{renderRoute()}</Suspense>
+            <ToolSeoContent route={route} />
+          </RouteErrorBoundary>
         </div>
-      )}
 
-      <div className="flex-1">
-        <RouteErrorBoundary routeKey={route}>
-          <Suspense fallback={<RouteLoadingFallback />}>{renderRoute()}</Suspense>
-          <ToolSeoContent route={route} />
-        </RouteErrorBoundary>
+        <Footer />
+        <OfflineIndicator />
       </div>
-
-      <Footer />
-      <OfflineIndicator />
-    </div>
+    </AdSenseProvider>
   );
 };
 

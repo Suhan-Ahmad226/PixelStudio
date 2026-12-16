@@ -60,13 +60,16 @@ export const Navbar: React.FC = () => {
 
         {/* Zone 3: Single primary CTA + Mobile Drawer Trigger */}
         <div className="flex items-center gap-3 shrink-0">
-          <button
-            type="button"
-            onClick={() => handleNav('/tools/photo-editor')}
+          <a
+            href="/tools/photo-editor"
+            onClick={(e) => {
+              e.preventDefault();
+              handleNav('/tools/photo-editor');
+            }}
             className="hidden sm:inline-flex items-center justify-center rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 whitespace-nowrap shrink-0 dark:bg-blue-600 dark:hover:bg-blue-500"
           >
             {t.nav.openEditor}
-          </button>
+          </a>
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
@@ -100,13 +103,16 @@ export const Navbar: React.FC = () => {
                 {item.label}
               </a>
             ))}
-            <button
-              type="button"
-              onClick={() => handleNav('/tools/photo-editor')}
-              className="mt-2 w-full rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white dark:bg-blue-600"
+            <a
+              href="/tools/photo-editor"
+              onClick={(e) => {
+                e.preventDefault();
+                handleNav('/tools/photo-editor');
+              }}
+              className="mt-2 block w-full rounded-lg bg-slate-900 px-4 py-2.5 text-center text-sm font-semibold text-white dark:bg-blue-600"
             >
               {t.nav.openEditor}
-            </button>
+            </a>
           </nav>
         </div>
       )}

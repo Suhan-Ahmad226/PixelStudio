@@ -20,6 +20,7 @@ import {useStudio} from '../context/StudioContext';
 import {ToolId} from '../types/studio';
 import {LazyImage} from '../components/LoadingPrimitives';
 import {UploadDropzone} from '../components/UploadDropzone';
+import {AdUnit} from '../components/ads/AdUnit';
 
 export function getToolIcon(id: ToolId) {
   switch (id) {
@@ -111,34 +112,40 @@ export const HomePage: React.FC = () => {
               <div className="relative flex-1 overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 dark:border-slate-800 dark:bg-slate-900">
                 <LazyImage
                   src={HERO_SHOWCASE_IMAGE}
-                  alt="Pixel Studio workspace preview"
+                  alt="BGPic online image editing workspace preview"
                   wrapperClassName="h-56 w-full sm:h-64 lg:h-full"
                   className="h-full w-full object-cover"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={() => navigate('/tools/background-remover', 'background')}
+                <a
+                  href="/tools/background-remover"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate('/tools/background-remover', 'background');
+                  }}
                   className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-left transition-colors hover:border-blue-600 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-blue-500"
                 >
                   <span className="text-xs font-semibold text-slate-900 dark:text-white">
                     {language === 'bn' ? 'ব্যাকগ্রাউন্ড রিমুভ' : 'Remove Background'}
                   </span>
                   <ArrowRight className="h-3.5 w-3.5 shrink-0 text-blue-700 dark:text-blue-400" />
-                </button>
+                </a>
 
-                <button
-                  type="button"
-                  onClick={() => navigate('/tools/photo-editor', 'crop')}
+                <a
+                  href="/tools/photo-editor"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate('/tools/photo-editor', 'crop');
+                  }}
                   className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-left transition-colors hover:border-blue-600 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-blue-500"
                 >
                   <span className="text-xs font-semibold text-slate-900 dark:text-white">
                     {language === 'bn' ? 'ফ্রি ক্রপ ও এডিট' : 'Free Crop & Edit'}
                   </span>
                   <ArrowRight className="h-3.5 w-3.5 shrink-0 text-blue-700 dark:text-blue-400" />
-                </button>
+                </a>
               </div>
             </div>
           </div>
@@ -161,6 +168,7 @@ export const HomePage: React.FC = () => {
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
               type="search"
+              aria-label={t.sections.searchPlaceholder}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t.sections.searchPlaceholder}
@@ -192,10 +200,13 @@ export const HomePage: React.FC = () => {
           {filteredTools.map((tool) => {
             const Icon = getToolIcon(tool.id);
             return (
-              <button
+              <a
                 key={tool.id}
-                type="button"
-                onClick={() => navigate(tool.route, tool.editorTab)}
+                href={tool.route}
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate(tool.route, tool.editorTab);
+                }}
                 className="group flex items-center gap-3.5 rounded-xl border border-slate-200 bg-white p-4 text-left transition-colors hover:border-blue-600 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-blue-500"
               >
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-blue-700 transition-colors group-hover:bg-blue-50 dark:bg-slate-800 dark:text-blue-400">
@@ -210,7 +221,7 @@ export const HomePage: React.FC = () => {
                   </p>
                 </div>
                 <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-blue-600" />
-              </button>
+              </a>
             );
           })}
         </div>
@@ -220,6 +231,8 @@ export const HomePage: React.FC = () => {
             {language === 'bn' ? 'কোনো টুল পাওয়া যায়নি।' : 'No matching tools found.'}
           </div>
         )}
+
+        <AdUnit slotKey="home" minHeight={100} className="mt-10" />
       </section>
 
       {/* Clean Minimal Trust Bar */}
@@ -242,14 +255,17 @@ export const HomePage: React.FC = () => {
             </p>
           </div>
           <div className="flex items-center justify-between sm:justify-end">
-            <button
-              type="button"
-              onClick={() => navigate('/faq')}
+            <a
+              href="/faq"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/faq');
+              }}
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 hover:underline dark:text-blue-400"
             >
               {t.sections.faqTitle}
               <ArrowRight className="h-3.5 w-3.5" />
-            </button>
+            </a>
           </div>
         </div>
       </section>

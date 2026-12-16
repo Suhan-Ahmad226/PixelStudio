@@ -180,7 +180,7 @@ export const PdfToolsPage: React.FC<{initialMode: 'img-to-pdf' | 'pdf-to-img'}> 
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `pixel-studio-${imgList.length}-pages.pdf`;
+      a.download = `bgpic-${imgList.length}-pages.pdf`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -305,10 +305,12 @@ export const PdfToolsPage: React.FC<{initialMode: 'img-to-pdf' | 'pdf-to-img'}> 
       <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-6 sm:flex-row sm:items-end dark:border-slate-800">
         <div>
           <h1 className="font-display text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-            PDF Document Tools
+            {mode === 'img-to-pdf' ? 'Image to PDF Converter' : 'PDF to JPG & PNG Converter'}
           </h1>
           <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
-            Combine images into a PDF or render PDF pages into high-resolution images locally in your browser.
+            {mode === 'img-to-pdf'
+              ? 'Combine JPG, PNG, and WebP images into a clean PDF document locally in your browser.'
+              : 'Render PDF pages into crisp PNG or JPG images locally in your browser.'}
           </p>
         </div>
 
@@ -467,6 +469,7 @@ export const PdfToolsPage: React.FC<{initialMode: 'img-to-pdf' | 'pdf-to-img'}> 
                         </button>
                         <button
                           type="button"
+                          aria-label={`Remove ${item.file.name}`}
                           onClick={() => {
                             URL.revokeObjectURL(item.previewUrl);
                             setImgList((p) => p.filter((x) => x.id !== item.id));

@@ -1,5 +1,7 @@
 import React from 'react';
-import {AdSenseSlot} from './AdSenseSlot';
+import {useStudio} from '../context/StudioContext';
+import {Breadcrumbs} from './Breadcrumbs';
+import {AdUnit} from './ads/AdUnit';
 
 interface ToolSeoContentProps {
   route: string;
@@ -206,7 +208,7 @@ const GUIDE_DETAILS: Record<string, {bestFor: string; prepare: string[]; tips: s
     bestFor: 'Preparing a photo layout with a selected country or document size preset for passport, visa and application workflows.',
     prepare: ['Check the current official photo dimensions, background, head position and other requirements for your application.', 'Use a recent, evenly lit, front-facing photo.'],
     tips: ['Position the face centrally and keep the full head visible.', 'Check the background and print dimensions before export.', 'Verify the final file with the issuing authority’s latest instructions.'],
-    limits: ['Presets are a convenience and may not reflect every recent policy change.', 'Pixel Studio cannot guarantee acceptance by a passport office, embassy or other authority.'],
+    limits: ['Presets are a convenience and may not reflect every recent policy change.', 'BGPic cannot guarantee acceptance by a passport office, embassy or other authority.'],
   },
   '/tools/bulk-image-editor': {
     bestFor: 'Applying consistent image processing to a group of product photos, website assets or personal image collections.',
@@ -253,11 +255,20 @@ const GUIDE_DETAILS: Record<string, {bestFor: string; prepare: string[]; tips: s
 };
 
 export const ToolSeoContent: React.FC<ToolSeoContentProps> = ({route}) => {
+  const {navigate, t} = useStudio();
   const content = CONTENT[route];
   if (!content) return null;
 
   return (
-    <section className="mx-auto w-full max-w-5xl px-4 pb-12 pt-4 sm:px-6 lg:px-8" aria-labelledby="tool-seo-heading">
+    <section className="mx-auto w-full max-w-5xl px-4 pb-12 pt-6 sm:px-6 lg:px-8" aria-labelledby="tool-seo-heading">
+      <Breadcrumbs
+        items={[
+          {label: t.nav.home, href: '/'},
+          {label: t.nav.tools, href: '/tools'},
+          {label: content.heading},
+        ]}
+        className="mb-3"
+      />
       <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7 dark:border-slate-800 dark:bg-slate-900">
         <h2 id="tool-seo-heading" className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
           {content.heading}
@@ -297,11 +308,19 @@ export const ToolSeoContent: React.FC<ToolSeoContentProps> = ({route}) => {
           <p className="mt-5 text-xs leading-5 text-slate-500 dark:text-slate-400">General image validation limits are 50MB per file, 12,000 pixels per dimension and 32 megapixels total. Individual tools can have stricter limits. Always review the current on-screen limits before processing.</p>
         </section>
 
-        <AdSenseSlot slot={import.meta.env.VITE_ADSENSE_TOOL_SLOT_ID as string | undefined} />
+        <AdUnit slotKey="tool" minHeight={100} />
 
         <nav className="mt-6 flex flex-wrap gap-x-4 gap-y-2 border-t border-slate-200 pt-4 text-sm dark:border-slate-800" aria-label="Related image tools">
           {content.related.map((link) => (
-            <a key={link.href} href={link.href} className="font-medium text-blue-700 underline-offset-4 hover:underline dark:text-blue-400">
+            <a
+              key={link.href}
+              href={link.href}
+              onClick={(e) => {
+                e.preventDefault();
+                navigate(link.href);
+              }}
+              className="font-medium text-blue-700 underline-offset-4 hover:underline dark:text-blue-400"
+            >
               {link.label}
             </a>
           ))}

@@ -143,7 +143,7 @@ export const UniversalEditor: React.FC<{titleOverride?: string}> = ({titleOverri
     compressionMode: initialEditorTab === 'compress' ? 'target-size' : 'quality',
     targetSizeKB: 100,
     keepMetadata: false,
-    filename: activeImage ? `${stripExtension(activeImage.fileName)}-edited` : 'pixel-studio-edited',
+    filename: activeImage ? `${stripExtension(activeImage.fileName)}-edited` : 'bgpic-edited',
     backgroundColorForOpaque: '#ffffff',
   }));
 
@@ -788,6 +788,7 @@ export const UniversalEditor: React.FC<{titleOverride?: string}> = ({titleOverri
 
   return (
     <div className="flex min-h-[calc(100vh-105px)] flex-col bg-slate-100 dark:bg-slate-950">
+      <h1 className="sr-only">{titleOverride || 'Photo Editor'}</h1>
       {/* Editor Top Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-200 bg-white px-4 py-2 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex items-center gap-2.5 min-w-0">

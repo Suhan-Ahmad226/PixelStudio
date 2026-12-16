@@ -222,7 +222,7 @@ export const BulkProcessorPage: React.FC = () => {
     const url = URL.createObjectURL(zipBlob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `pixel-studio-batch-${completed.length}.zip`;
+    a.download = `bgpic-batch-${completed.length}.zip`;
     document.body.appendChild(a);
     a.click();
     a.remove();

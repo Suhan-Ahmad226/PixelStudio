@@ -3,6 +3,7 @@ import {ArrowRight, Search} from 'lucide-react';
 import {TOOL_CATALOGUE, ToolDefinition} from '../data/presets';
 import {useStudio} from '../context/StudioContext';
 import {getToolIcon} from './HomePage';
+import {Breadcrumbs} from '../components/Breadcrumbs';
 
 export const ToolsDirectoryPage: React.FC = () => {
   const {t, language, navigate} = useStudio();
@@ -25,6 +26,7 @@ export const ToolsDirectoryPage: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+      <Breadcrumbs items={[{label: t.nav.home, href: '/'}, {label: t.nav.tools}]} className="mb-4" />
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
@@ -36,6 +38,7 @@ export const ToolsDirectoryPage: React.FC = () => {
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             type="search"
+            aria-label={t.sections.searchPlaceholder}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t.sections.searchPlaceholder}
@@ -74,10 +77,13 @@ export const ToolsDirectoryPage: React.FC = () => {
         {items.map((tool) => {
           const Icon = getToolIcon(tool.id);
           return (
-            <button
+            <a
               key={tool.id}
-              type="button"
-              onClick={() => navigate(tool.route, tool.editorTab)}
+              href={tool.route}
+              onClick={(e) => {
+                e.preventDefault();
+                navigate(tool.route, tool.editorTab);
+              }}
               className="group flex items-center gap-3.5 rounded-xl border border-slate-200 bg-white p-4 text-left transition-colors hover:border-blue-600 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-blue-500"
             >
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-blue-700 group-hover:bg-blue-50 dark:bg-slate-800 dark:text-blue-400">
@@ -92,7 +98,7 @@ export const ToolsDirectoryPage: React.FC = () => {
                 </p>
               </div>
               <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-blue-600" />
-            </button>
+            </a>
           );
         })}
       </div>

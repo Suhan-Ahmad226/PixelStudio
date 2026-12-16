@@ -1302,7 +1302,7 @@ export const EditorToolPanels: React.FC<EditorPanelProps> = ({
             ...p.creative.texts,
             {
               id: crypto.randomUUID(),
-              text: 'Pixel Studio',
+              text: 'BGPic',
               x: 0.5,
               y: 0.5,
               fontSize: 6,

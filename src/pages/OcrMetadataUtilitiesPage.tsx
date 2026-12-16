@@ -67,9 +67,9 @@ export const OcrMetadataUtilitiesPage: React.FC<{initialTab: UtilTab}> = ({initi
   const [palette, setPalette] = useState<Array<{r: number; g: number; b: number; hex: string}>>([]);
 
   // QR & Barcode state
-  const [qrInput, setQrInput] = useState('https://pixelstudio.app');
+  const [qrInput, setQrInput] = useState('https://bgpic.vercel.app');
   const [qrDataUrl, setQrDataUrl] = useState('');
-  const [barcodeInput, setBarcodeInput] = useState('PIXEL-2026-001');
+  const [barcodeInput, setBarcodeInput] = useState('BGPIC-2026-001');
   const barcodeSvgRef = useRef<SVGSVGElement>(null);
 
   // Compare Slider state
@@ -304,14 +304,21 @@ export const OcrMetadataUtilitiesPage: React.FC<{initialTab: UtilTab}> = ({initi
   };
 
   const navTabs: Array<{id: UtilTab; label: string; route: string}> = [
-    {id: 'ocr', label: 'OCR (Image to Text)', route: '/tools/ocr'},
-    {id: 'metadata', label: 'EXIF & Metadata', route: '/tools/metadata'},
-    {id: 'color', label: 'Color & Palette', route: '/tools/utilities'},
-    {id: 'qr', label: 'QR & Barcode', route: '/tools/utilities'},
-    {id: 'compare', label: 'Image Compare', route: '/tools/utilities'},
-    {id: 'base64', label: 'Base64 Tools', route: '/tools/utilities'},
-    {id: 'favicon', label: 'Favicon Pack', route: '/tools/utilities'},
+    {id: 'ocr', label: 'OCR (Image to Text)', route: '/tools/image-to-text'},
+    {id: 'metadata', label: 'EXIF & Metadata', route: '/tools/image-metadata-viewer'},
+    {id: 'color', label: 'Color & Palette', route: '/tools/image-color-tools'},
+    {id: 'qr', label: 'QR & Barcode', route: '/tools/image-color-tools'},
+    {id: 'compare', label: 'Image Compare', route: '/tools/image-color-tools'},
+    {id: 'base64', label: 'Base64 Tools', route: '/tools/image-color-tools'},
+    {id: 'favicon', label: 'Favicon Pack', route: '/tools/image-color-tools'},
   ];
+
+  const pageHeading =
+    tab === 'ocr'
+      ? 'OCR Image to Text Converter'
+      : tab === 'metadata'
+        ? 'Image Metadata & EXIF Viewer'
+        : 'Image Color Picker, QR & Utilities';
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
@@ -319,7 +326,7 @@ export const OcrMetadataUtilitiesPage: React.FC<{initialTab: UtilTab}> = ({initi
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <h1 className="font-display text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-              OCR, Metadata & Developer Utilities
+              {pageHeading}
             </h1>
             <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
               Extract text locally, inspect or strip EXIF metadata, sample color palettes, generate QR & barcodes, and package favicons.
@@ -364,7 +371,7 @@ export const OcrMetadataUtilitiesPage: React.FC<{initialTab: UtilTab}> = ({initi
       {/* Tools requiring an uploaded image */}
       {['ocr', 'metadata', 'color', 'compare', 'favicon'].includes(tab) && !activeImage && (
         <div className="mt-8">
-          <UploadDropzone targetRoute={window.location.pathname || '/tools/utilities'} />
+          <UploadDropzone targetRoute={window.location.pathname || '/tools/image-color-tools'} />
         </div>
       )}
 
@@ -459,9 +466,9 @@ export const OcrMetadataUtilitiesPage: React.FC<{initialTab: UtilTab}> = ({initi
           <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900 lg:col-span-5">
             <h2 className="text-sm font-semibold text-slate-900 dark:text-white">File Summary</h2>
             <dl className="space-y-2 text-xs">
-              <div className="flex justify-between">
-                <dt className="text-slate-500">Filename</dt>
-                <dd className="font-mono-tabular font-medium">{activeImage.fileName}</dd>
+              <div className="flex justify-between gap-4">
+                <dt className="text-slate-500 shrink-0">Filename</dt>
+                <dd className="truncate font-mono-tabular font-medium">{activeImage.fileName}</dd>
               </div>
               <div className="flex justify-between">
                 <dt className="text-slate-500">MIME Type</dt>
@@ -592,6 +599,7 @@ export const OcrMetadataUtilitiesPage: React.FC<{initialTab: UtilTab}> = ({initi
             <h2 className="text-base font-semibold text-slate-900 dark:text-white">QR Code Generator</h2>
             <input
               type="text"
+              aria-label="QR code URL or text"
               value={qrInput}
               onChange={(e) => setQrInput(e.target.value)}
               placeholder="Enter URL or text..."
@@ -607,7 +615,7 @@ export const OcrMetadataUtilitiesPage: React.FC<{initialTab: UtilTab}> = ({initi
                 />
                 <a
                   href={qrDataUrl}
-                  download="pixel-studio-qr.png"
+                  download="bgpic-qr.png"
                   className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-800 dark:bg-blue-600"
                 >
                   <Download className="h-4 w-4" />
@@ -621,6 +629,7 @@ export const OcrMetadataUtilitiesPage: React.FC<{initialTab: UtilTab}> = ({initi
             <h2 className="text-base font-semibold text-slate-900 dark:text-white">Barcode Generator (Code 128)</h2>
             <input
               type="text"
+              aria-label="Barcode SKU or text"
               value={barcodeInput}
               onChange={(e) => setBarcodeInput(e.target.value)}
               placeholder="Enter SKU or text..."
@@ -628,7 +637,7 @@ export const OcrMetadataUtilitiesPage: React.FC<{initialTab: UtilTab}> = ({initi
             />
             <div className="flex flex-col items-center gap-4 pt-2">
               <div className="rounded border border-slate-200 bg-white p-3">
-                <svg ref={barcodeSvgRef} />
+                <svg ref={barcodeSvgRef} role="img" aria-label="Generated Code 128 barcode" />
               </div>
               <button
                 type="button"
@@ -639,7 +648,7 @@ export const OcrMetadataUtilitiesPage: React.FC<{initialTab: UtilTab}> = ({initi
                   const url = URL.createObjectURL(blob);
                   const a = document.createElement('a');
                   a.href = url;
-                  a.download = 'pixel-studio-barcode.svg';
+                  a.download = 'bgpic-barcode.svg';
                   document.body.appendChild(a);
                   a.click();
                   a.remove();

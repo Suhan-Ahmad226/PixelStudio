@@ -32,6 +32,8 @@ for (const url of urls) {
   if (route === '/history') failures.push('/history must not be included in sitemap because it is noindex.');
 }
 
+const countScriptMatches = (html, needle) => [...html.matchAll(new RegExp(needle, 'gi'))].length;
+
 for (const route of routes) {
   const relative = route === '/' ? 'index.html' : path.join(route.slice(1), 'index.html');
   const file = path.join(dist, relative);
@@ -62,6 +64,15 @@ for (const route of routes) {
   }
   if (!/property="og:title"/i.test(html) || !/property="og:description"/i.test(html)) failures.push(`${route}: missing Open Graph title or description`);
   if (!/name="twitter:card"/i.test(html)) failures.push(`${route}: missing Twitter card metadata`);
+  if (countScriptMatches(html, 'pagead2\\.googlesyndication\\.com/pagead/js/adsbygoogle\\.js') > 1) {
+    failures.push(`${route}: duplicate AdSense verification script detected`);
+  }
+  if (/ca-pub-XXXXXXXXXXXXXXXX/i.test(html) || /G-XXXXXXXXXX/.test(html)) {
+    failures.push(`${route}: leaked placeholder AdSense or GA4 ID detected in built HTML`);
+  }
+  if (countScriptMatches(html, 'googletagmanager\\.com/gtag/js') > 1) {
+    failures.push(`${route}: duplicate Google tag script detected`);
+  }
 
   if (titles.has(title)) failures.push(`${route}: duplicate title with ${titles.get(title)}`);
   titles.set(title, route);
@@ -79,6 +90,9 @@ if (!fs.existsSync(historyFile)) {
   if (!/name="robots" content="noindex, nofollow"/i.test(historyHtml)) {
     failures.push('/history: must be noindex, nofollow.');
   }
+  if (countScriptMatches(historyHtml, 'pagead2\\.googlesyndication\\.com/pagead/js/adsbygoogle\\.js') > 0) {
+    failures.push('/history: must not contain AdSense verification script.');
+  }
   if (routes.includes('/history')) failures.push('/history: must stay out of sitemap.');
 }
 
@@ -87,11 +101,39 @@ if (!fs.existsSync(notFoundFile)) {
   failures.push('dist/404.html is missing.');
 } else {
   const notFoundHtml = fs.readFileSync(notFoundFile, 'utf8');
-  if (!/<title>Page Not Found \| Pixel Studio<\/title>/i.test(notFoundHtml)) failures.push('404.html: incorrect title.');
+  if (!/<title>Page Not Found \| BGPic<\/title>/i.test(notFoundHtml)) failures.push('404.html: incorrect title.');
   if (!/name="robots" content="noindex, nofollow"/i.test(notFoundHtml)) failures.push('404.html: must be noindex, nofollow.');
   if (!/<h1>Page not found<\/h1>/i.test(notFoundHtml)) failures.push('404.html: missing 404 heading.');
   if (/<link[^>]+rel=["']canonical["']/i.test(notFoundHtml)) failures.push('404.html: must not declare a canonical URL.');
+  if (countScriptMatches(notFoundHtml, 'pagead2\\.googlesyndication\\.com/pagead/js/adsbygoogle\\.js') > 0) {
+    failures.push('404.html: must not contain AdSense verification script.');
+  }
   if (!notFoundHtml.includes('id="root"')) failures.push('404.html: missing application root.');
+}
+
+const adsTxtFile = path.join(dist, 'ads.txt');
+if (!fs.existsSync(adsTxtFile)) {
+  failures.push('dist/ads.txt is missing.');
+} else {
+  const adsTxt = fs.readFileSync(adsTxtFile, 'utf8');
+  if (/<html/i.test(adsTxt)) failures.push('dist/ads.txt must be plain text, not HTML.');
+  if (!adsTxt.includes('f08c47fec0942fa0')) failures.push('dist/ads.txt is missing required Google seller tag f08c47fec0942fa0.');
+}
+
+const robotsTxtFile = path.join(dist, 'robots.txt');
+if (!fs.existsSync(robotsTxtFile)) {
+  failures.push('dist/robots.txt is missing.');
+} else {
+  const robotsTxt = fs.readFileSync(robotsTxtFile, 'utf8');
+  if (!robotsTxt.includes(`${SITE}/sitemap.xml`)) failures.push('dist/robots.txt must reference the canonical sitemap URL.');
+}
+
+const swFile = path.join(dist, 'sw.js');
+if (fs.existsSync(swFile)) {
+  const swContent = fs.readFileSync(swFile, 'utf8');
+  if (!swContent.includes('denylist')) {
+    failures.push('dist/sw.js: NavigationRoute must configure denylist to exclude ads.txt, robots.txt, and sitemap.xml.');
+  }
 }
 
 if (failures.length) {
@@ -99,5 +141,5 @@ if (failures.length) {
   for (const failure of failures) console.error(`- ${failure}`);
   process.exitCode = 1;
 } else {
-  console.log(`SEO and route audit passed for ${routes.length} sitemap routes, /history noindex, and custom 404 page.`);
+  console.log(`SEO and route audit passed for ${routes.length} sitemap routes, ads.txt, robots.txt, /history noindex, and custom 404 page.`);
 }

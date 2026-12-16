@@ -1,4 +1,4 @@
-# Pixel Studio (BGPic)
+# BGPic
 
 > Free browser-based image editing tools for resizing, compression, background editing, format conversion, passport photo preparation, PDF conversion, OCR and image utilities.
 
@@ -9,7 +9,7 @@ Canonical website: https://bgpic.vercel.app/
 - [All tools](https://bgpic.vercel.app/tools): Directory of available image tools.
 - [About](https://bgpic.vercel.app/about): Product purpose and overview.
 - [FAQ](https://bgpic.vercel.app/faq): Common questions about image workflows.
-- [Privacy policy](https://bgpic.vercel.app/privacy): Privacy and browser-processing information.
+- [Privacy policy](https://bgpic.vercel.app/privacy): Privacy, advertising cookies and browser-processing information.
 - [Terms](https://bgpic.vercel.app/terms): Terms of use.
 - [Contact](https://bgpic.vercel.app/contact): Support information.
 
@@ -40,4 +40,5 @@ Canonical website: https://bgpic.vercel.app/
 ## Crawling
 - Sitemap: https://bgpic.vercel.app/sitemap.xml
 - Robots: https://bgpic.vercel.app/robots.txt
+- Ads authorization template: https://bgpic.vercel.app/ads.txt
 - This file: https://bgpic.vercel.app/llms.txt

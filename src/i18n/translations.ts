@@ -90,7 +90,7 @@ export const TRANSLATIONS: Record<
   }
 > = {
   en: {
-    brand: 'Pixel Studio',
+    brand: 'BGPic',
     nav: {
       home: 'Home',
       tools: 'Tools',
@@ -176,7 +176,7 @@ export const TRANSLATIONS: Record<
     },
   },
   bn: {
-    brand: 'Pixel Studio',
+    brand: 'BGPic',
     nav: {
       home: 'হোম',
       tools: 'টুলস',

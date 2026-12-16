@@ -37,11 +37,11 @@ export function sanitizeFilename(name: string): string {
     .replace(/\s+/g, '-')
     .replace(/\.+$/g, '')
     .trim();
-  return cleaned || 'pixel-studio-image';
+  return cleaned || 'bgpic-image';
 }
 
 export function stripExtension(name: string): string {
-  return name.replace(/\.[^.]+$/, '') || 'pixel-studio-image';
+  return name.replace(/\.[^.]+$/, '') || 'bgpic-image';
 }
 
 /**

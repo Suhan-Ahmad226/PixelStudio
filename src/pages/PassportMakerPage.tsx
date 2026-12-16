@@ -405,6 +405,7 @@ export const PassportMakerPage: React.FC = () => {
                 ))}
                 <input
                   type="color"
+                  aria-label="Custom background color"
                   value={bgColor}
                   onChange={(e) => setBgColor(e.target.value)}
                   className="h-6 w-8 cursor-pointer rounded"

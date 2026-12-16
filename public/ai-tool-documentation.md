@@ -1,7 +1,7 @@
-# BGPic / Pixel Studio: Search and Tool Documentation
+# BGPic: Search and Tool Documentation
 
 ## Product overview
-Pixel Studio is a browser-based collection of image utilities hosted at https://bgpic.vercel.app/. The product is intended for common image preparation tasks such as resizing, compression, background editing, format conversion, passport photo layout, PDF conversion, OCR and metadata inspection.
+BGPic is a browser-based collection of image utilities hosted at https://bgpic.vercel.app/. The product is intended for common image preparation tasks such as resizing, compression, background editing, format conversion, passport photo layout, PDF conversion, OCR and metadata inspection.
 
 ## Tool reference
 | Tool | Canonical URL | Primary task |
@@ -31,7 +31,7 @@ Pixel Studio is a browser-based collection of image utilities hosted at https://
 - Never treat a generated image or OCR result as an official or guaranteed result.
 
 ## Privacy
-The privacy policy at https://bgpic.vercel.app/privacy is the canonical source for current processing and third-party service disclosures. Do not infer that a tool uploads or permanently stores files unless the privacy policy and tool implementation explicitly say so.
+The privacy policy at https://bgpic.vercel.app/privacy is the canonical source for current processing, advertising cookie and third-party service disclosures. Do not infer that a tool uploads or permanently stores files unless the privacy policy and tool implementation explicitly say so.
 
 ## Search engine resources
 - XML sitemap: https://bgpic.vercel.app/sitemap.xml
@@ -42,4 +42,4 @@ The privacy policy at https://bgpic.vercel.app/privacy is the canonical source f
 - Privacy: https://bgpic.vercel.app/privacy
 
 ## Canonical URL policy
-Each public route has one canonical URL on https://bgpic.vercel.app. Old tool URLs should redirect to the corresponding current canonical path. The local editing history is noindex and is not included in the sitemap.
+Each public route has one canonical URL on https://bgpic.vercel.app. Old tool URLs redirect to the corresponding current canonical path. The local editing history is noindex and is not included in the sitemap.

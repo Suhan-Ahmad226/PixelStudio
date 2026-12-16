@@ -4,6 +4,7 @@ import {decodeImageFile, decodeImageFromUrl, releaseDecodedImage} from '../engin
 import {purgeExpiredHistory} from '../engine/historyDb';
 import {TRANSLATIONS} from '../i18n/translations';
 import {DecodedImage, EditorTab, Language, ThemeMode} from '../types/studio';
+import {trackGoogleAnalyticsPageView} from '../utils/googleAnalytics';
 
 interface StudioContextValue {
   language: Language;
@@ -14,6 +15,7 @@ interface StudioContextValue {
   privacyMode: boolean;
   setPrivacyMode: (v: boolean) => void;
   route: string;
+  isKnownRoute: boolean;
   navigate: (path: string, initialTab?: EditorTab) => void;
   activeImage: DecodedImage | null;
   setActiveImageFile: (file: File, targetRoute?: string, initialTab?: EditorTab) => Promise<void>;
@@ -37,97 +39,97 @@ const normalizeRoutePath = (pathname: string): string => {
 
 const ROUTE_META: Record<string, {title: string; description: string; robots?: string}> = {
   '/': {
-    title: 'Free Online Image Tools: Edit, Resize & Compress | Pixel Studio',
+    title: 'Free Online Image Tools: Edit, Resize & Compress | BGPic',
     description: 'Free online image tools to remove backgrounds, resize and compress photos to exact KB, convert JPG and PNG, enhance images, and create passport photos. No sign-up.',
   },
   '/tools': {
-    title: 'Free Online Image Editing Tools Directory | Pixel Studio',
+    title: 'Free Online Image Editing Tools Directory | BGPic',
     description: 'Explore free online image tools for background removal, photo editing, image compression, resizing, conversion, PDF, OCR, and passport photos.',
   },
   '/tools/background-remover': {
-    title: 'Free Background Remover Online | Pixel Studio',
+    title: 'Free Background Remover Online | BGPic',
     description: 'Remove image backgrounds online and create transparent PNG cutouts with a free browser-based background remover. No account or watermark.',
   },
   '/tools/background-changer': {
-    title: 'Change Photo Background Online Free | Pixel Studio',
+    title: 'Change Photo Background Online Free | BGPic',
     description: 'Change a photo background online with solid colors, gradients, or a custom image. Edit portraits and product photos for free.',
   },
   '/tools/image-resizer': {
-    title: 'Image Resizer Online Free: Resize Photos by Pixels | Pixel Studio',
+    title: 'Image Resizer Online Free: Resize Photos by Pixels | BGPic',
     description: 'Resize images online by pixels, percentage, centimeters, or inches. Set dimensions and DPI, then export your photo for free.',
   },
   '/tools/image-compressor': {
-    title: 'Compress Image to 50KB or 100KB Online | Pixel Studio',
+    title: 'Compress Image to 50KB or 100KB Online | BGPic',
     description: 'Compress JPG, PNG, and WebP images online to a target file size such as 20KB, 50KB, or 100KB. Free image size reducer.',
   },
   '/tools/image-converter': {
-    title: 'Free Image Converter: JPG, PNG, WebP & AVIF | Pixel Studio',
+    title: 'Free Image Converter: JPG, PNG, WebP & AVIF | BGPic',
     description: 'Convert images between JPG, PNG, WebP, AVIF, and other supported formats online. Free image format conversion in your browser.',
   },
   '/tools/ai-photo-enhancer': {
-    title: 'AI Photo Enhancer & Image Upscaler Online | Pixel Studio',
+    title: 'AI Photo Enhancer & Image Upscaler Online | BGPic',
     description: 'Enhance photos, sharpen details, reduce blur, and upscale images up to 4x with a free online photo enhancement tool.',
   },
   '/tools/photo-editor': {
-    title: 'Free Online Photo Editor: Crop, Rotate & Adjust | Pixel Studio',
+    title: 'Free Online Photo Editor: Crop, Rotate & Adjust | BGPic',
     description: 'Edit photos online for free. Crop, rotate, apply filters, add text, adjust colors, and export without watermarks or sign-up.',
   },
   '/tools/passport-photo-maker': {
-    title: 'Passport Size Photo Maker Online Free | Pixel Studio',
+    title: 'Passport Size Photo Maker Online Free | BGPic',
     description: 'Create passport and visa photos online with country-specific sizes, background options, and printable photo sheets. Free passport photo maker.',
   },
   '/tools/bulk-image-editor': {
-    title: 'Bulk Image Resizer & Compressor Online | Pixel Studio',
+    title: 'Bulk Image Resizer & Compressor Online | BGPic',
     description: 'Resize and compress multiple images in one batch, then download your processed files together as a ZIP. Free bulk image tools.',
   },
   '/tools/social-media-image-maker': {
-    title: 'Social Media Image Maker: Post & Cover Sizes | Pixel Studio',
+    title: 'Social Media Image Maker: Post & Cover Sizes | BGPic',
     description: 'Create correctly sized images for Instagram, Facebook, YouTube, TikTok, LinkedIn, Pinterest, and other social platforms.',
   },
   '/tools/image-to-pdf': {
-    title: 'JPG to PDF Converter Online Free | Pixel Studio',
+    title: 'JPG to PDF Converter Online Free | BGPic',
     description: 'Convert JPG, PNG, and other images into a PDF online. Combine multiple photos into one document for free.',
   },
   '/tools/pdf-to-jpg': {
-    title: 'PDF to JPG Converter Online Free | Pixel Studio',
+    title: 'PDF to JPG Converter Online Free | BGPic',
     description: 'Convert PDF pages into JPG or PNG images online. Extract clear images from PDF documents with a free browser-based tool.',
   },
   '/tools/image-to-text': {
-    title: 'Image to Text Converter (OCR) Online Free | Pixel Studio',
+    title: 'Image to Text Converter (OCR) Online Free | BGPic',
     description: 'Extract editable text from photos, screenshots, and scanned images with an online OCR text reader. Free and easy to use.',
   },
   '/tools/image-metadata-viewer': {
-    title: 'Image Metadata Viewer & EXIF Remover | Pixel Studio',
+    title: 'Image Metadata Viewer & EXIF Remover | BGPic',
     description: 'View image metadata and EXIF camera details, inspect GPS information, and remove private location metadata from photos.',
   },
   '/tools/image-color-tools': {
-    title: 'Image Color Tools, QR & Barcode Utilities | Pixel Studio',
+    title: 'Image Color Tools, QR & Barcode Utilities | BGPic',
     description: 'Use free image utilities including color tools, QR code and barcode helpers, Base64 tools, and favicon utilities.',
   },
   '/history': {
-    title: 'Temporary Image Editing History | Pixel Studio',
+    title: 'Temporary Image Editing History | BGPic',
     description: 'View recent image edits stored temporarily in your browser. Your local history is private and is not a public gallery.',
     robots: 'noindex, nofollow',
   },
   '/about': {
-    title: 'About Pixel Studio: Free Privacy-First Image Tools',
-    description: 'Learn about Pixel Studio, a free online image editing workspace for private, browser-based photo processing without sign-up.',
+    title: 'About BGPic: Free Privacy-First Image Tools',
+    description: 'Learn about BGPic, a free online image editing workspace for private, browser-based photo processing without sign-up.',
   },
   '/privacy': {
-    title: 'Privacy Policy | Pixel Studio',
-    description: 'Read the Pixel Studio privacy policy and learn how browser-based image processing and temporary local history work.',
+    title: 'Privacy Policy | BGPic',
+    description: 'Read the BGPic privacy policy and learn how browser-based image processing, analytics, cookies, and AdSense disclosures work.',
   },
   '/terms': {
-    title: 'Terms of Use | Pixel Studio',
-    description: 'Read the terms and acceptable-use guidelines for Pixel Studio free online image editing and conversion tools.',
+    title: 'Terms of Use | BGPic',
+    description: 'Read the terms and acceptable-use guidelines for BGPic free online image editing and conversion tools.',
   },
   '/faq': {
-    title: 'Image Editing Tools FAQ | Pixel Studio',
+    title: 'Image Editing Tools FAQ | BGPic',
     description: 'Find answers about image compression, target KB sizes, background removal, photo resizing, passport photos, and PDF tools.',
   },
   '/contact': {
-    title: 'Contact & Support | Pixel Studio',
-    description: 'Get help with Pixel Studio image editing tools, report a problem, and find support for supported image and document formats.',
+    title: 'Contact & Support | BGPic',
+    description: 'Get help with BGPic image editing tools, report a problem, and find support for supported image and document formats.',
   },
 };
 
@@ -187,12 +189,13 @@ export const StudioProvider: React.FC<{children: React.ReactNode}> = ({children}
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // Keep search and social metadata aligned with the current route.
+  const isKnownRoute = Boolean(ROUTE_META[route]);
+
+  // Keep search and social metadata aligned with the current route and dispatch SPA GA4 page views.
   useEffect(() => {
     const routeMeta = ROUTE_META[route];
-    const isKnownRoute = Boolean(routeMeta);
     const meta = routeMeta || {
-      title: 'Page Not Found | Pixel Studio',
+      title: 'Page Not Found | BGPic',
       description: 'The page you are looking for could not be found.',
       robots: 'noindex, nofollow',
     };
@@ -215,14 +218,16 @@ export const StudioProvider: React.FC<{children: React.ReactNode}> = ({children}
     setMeta('meta[property="og:title"]', 'content', meta.title);
     setMeta('meta[property="og:description"]', 'content', meta.description);
     setMeta('meta[property="og:type"]', 'content', 'website');
-    setMeta('meta[property="og:site_name"]', 'content', 'Pixel Studio');
+    setMeta('meta[property="og:site_name"]', 'content', 'BGPic');
     setMeta('meta[property="og:image"]', 'content', `${SITE_URL}/src/assets/images/hero_studio_showcase_1797271890584.jpg`);
-    setMeta('meta[property="og:image:alt"]', 'content', 'Pixel Studio online image editing tools');
+    setMeta('meta[property="og:image:alt"]', 'content', 'BGPic online image editing tools');
     setMeta('meta[property="og:url"]', 'content', canonicalUrl);
     setMeta('meta[name="twitter:card"]', 'content', 'summary_large_image');
     setMeta('meta[name="twitter:image"]', 'content', `${SITE_URL}/src/assets/images/hero_studio_showcase_1797271890584.jpg`);
     setMeta('meta[name="twitter:title"]', 'content', meta.title);
     setMeta('meta[name="twitter:description"]', 'content', meta.description);
+
+    trackGoogleAnalyticsPageView(route, meta.title);
 
     let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     const existingSchema = document.querySelector<HTMLScriptElement>('#route-structured-data');
@@ -240,17 +245,55 @@ export const StudioProvider: React.FC<{children: React.ReactNode}> = ({children}
     }
     canonical.href = canonicalUrl;
 
+    const segments = route.split('/').filter(Boolean);
+    const breadcrumbItems =
+      route === '/'
+        ? [{name: 'Home', item: `${SITE_URL}/`}]
+        : [
+            {name: 'Home', item: `${SITE_URL}/`},
+            ...segments.map((seg, idx) => ({
+              name: seg.replace(/-/g, ' '),
+              item: `${SITE_URL}/${segments.slice(0, idx + 1).join('/')}`,
+            })),
+          ];
+
+    const structuredGraph: Array<Record<string, unknown>> = [
+      {
+        '@type': 'WebPage',
+        name: meta.title,
+        description: meta.description,
+        url: canonicalUrl,
+        inLanguage: language === 'bn' ? 'bn' : 'en',
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: breadcrumbItems.map((entry, idx) => ({
+          '@type': 'ListItem',
+          position: idx + 1,
+          name: entry.name,
+          item: entry.item,
+        })),
+      },
+    ];
+
+    if (route === '/' || route.startsWith('/tools/')) {
+      structuredGraph.push({
+        '@type': 'SoftwareApplication',
+        name: route === '/' ? 'BGPic' : meta.title.replace(/\s*\|\s*BGPic$/, ''),
+        url: canonicalUrl,
+        applicationCategory: 'MultimediaApplication',
+        operatingSystem: 'Any',
+        description: meta.description,
+        isAccessibleForFree: true,
+        offers: {'@type': 'Offer', price: '0', priceCurrency: 'USD'},
+      });
+    }
+
     const structuredData = {
       '@context': 'https://schema.org',
-      '@type': 'WebApplication',
-      name: 'Pixel Studio',
-      url: canonicalUrl,
-      applicationCategory: 'MultimediaApplication',
-      operatingSystem: 'Any',
-      description: meta.description,
-      isAccessibleForFree: true,
-      offers: {'@type': 'Offer', price: '0', priceCurrency: 'USD'},
+      '@graph': structuredGraph,
     };
+
     let schema = document.querySelector<HTMLScriptElement>('#route-structured-data');
     if (!schema) {
       schema = document.createElement('script');
@@ -259,7 +302,7 @@ export const StudioProvider: React.FC<{children: React.ReactNode}> = ({children}
       document.head.appendChild(schema);
     }
     schema.textContent = JSON.stringify(structuredData);
-  }, [route, language]);
+  }, [route, isKnownRoute, language]);
 
   const setLanguage = useCallback((lang: Language) => {
     setLanguageState(lang);
@@ -371,6 +414,7 @@ export const StudioProvider: React.FC<{children: React.ReactNode}> = ({children}
         privacyMode,
         setPrivacyMode,
         route,
+        isKnownRoute,
         navigate,
         activeImage,
         setActiveImageFile,
