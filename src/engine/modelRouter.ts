@@ -14,7 +14,7 @@ export type ModelId =
   | 'birefnet-lite-512'
   | 'modnet-portrait';
 
-export type ExecutionBackend = 'webgpu' | 'wasm';
+export type ExecutionBackend = 'webgpu' | 'wasm' | 'remote-gpu';
 
 export type ImageCategoryHint = 'auto' | 'portrait' | 'object' | 'product' | 'animal' | 'complex';
 
