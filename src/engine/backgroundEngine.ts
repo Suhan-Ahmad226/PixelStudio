@@ -212,7 +212,11 @@ export function preloadBackgroundRemovalEngine(
   quality: BgQualityMode = 'fast',
   _includePortrait = false
 ): void {
-  preloadVisionDetectors();
+  // Do not fetch MediaPipe assets for the default fast path. Vision models are
+  // preloaded only when a quality run or explicit portrait workflow can use them.
+  if (quality === 'hd' || _includePortrait) {
+    preloadVisionDetectors();
+  }
   void detectDeviceCapabilities().then((caps) => {
     if (caps.lowMemory) return;
     const plan = selectModelPlan({
