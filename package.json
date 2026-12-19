@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "typecheck": "node --check scripts/submit-indexnow.mjs && node --check scripts/verify-model-artifacts.mjs && tsc --noEmit",
+    "typecheck": "node --check scripts/submit-indexnow.mjs && node --check scripts/verify-model-artifacts.mjs && node --check scripts/audit-imgly-usage.mjs && node scripts/audit-imgly-usage.mjs && tsc --noEmit",
     "test": "vitest run",
     "seo:check": "node scripts/seo-audit.mjs"
   },
