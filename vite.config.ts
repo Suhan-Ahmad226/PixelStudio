@@ -269,7 +269,7 @@ export default defineConfig(({mode}) => {
       format: 'es',
     },
     optimizeDeps: {
-      exclude: ['@imgly/background-removal', 'onnxruntime-web', 'onnxruntime-web/wasm', 'onnxruntime-web/webgpu'],
+      exclude: ['onnxruntime-web', 'onnxruntime-web/wasm', 'onnxruntime-web/webgpu'],
     },
     build: {
       rollupOptions: {
