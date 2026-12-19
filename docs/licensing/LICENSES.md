@@ -1,45 +1,52 @@
 # AI Model & Software Licensing Inventory
 
-Last reviewed: 2026-12-19. This is an engineering inventory, not legal advice.
+Last reviewed: 2026-12-19. This is an engineering provenance inventory, not legal advice.
 
-Important distinction: a repository/model-card license is evidence about the published repository, but it is not a cryptographic or legal verification of the exact file currently downloaded by the app. The current browser registry uses mutable Hugging Face `resolve/main` URLs. Until each artifact is pinned to an immutable revision, hashed, and accompanied by its required notices, do not describe the binary artifacts as fully integrity-verified.
+## Browser model artifacts
 
-See [Engine 3.0 Model Artifact Verification](../ENGINE_3_MODEL_ARTIFACT_VERIFICATION.md) for the per-artifact checklist and outstanding work.
+The browser model registry uses immutable Hugging Face revisions and runtime SHA-256 verification. GitHub Actions independently downloaded the exact model files and confirmed the bytes match the registered hashes. See [Engine 3.0 Model Artifact Verification](../ENGINE_3_MODEL_ARTIFACT_VERIFICATION.md) for exact hashes, tensor metadata and preprocessing.
 
-## Browser model candidates
+| Model | Immutable source revision | Published license | Intended use |
+|---|---|---|---|
+| ORMBG INT8 / FP16 | `onnx-community/ormbg-ONNX@c491647edeccbd2729873e962c5af52aadeb8ffc` | Apache-2.0 | Human subjects and portraits |
+| BiRefNet Lite 512 FP16 | `studioludens/birefnet-lite-512@962e67969ec6acec9c19fab76acee4f5e22e990c` | MIT | General objects, products, animals and complex scenes |
+| MODNet INT8 | `Xenova/modnet@c61fb909bcae504ff5af27da3d1b41ef50f0416b` | Apache-2.0 | Portrait and hair refinement |
 
-| Model | Repository | Published license evidence | Runtime role | Artifact verification |
-|---|---|---|---|---|
-| ORMBG Quantized | `onnx-community/ormbg-ONNX` | Hugging Face model card declares Apache-2.0 | Default fast segmentation | Revision and SHA-256 not yet pinned |
-| ORMBG FP16 | `onnx-community/ormbg-ONNX` | Hugging Face model card declares Apache-2.0 | Quality segmentation | Revision and SHA-256 not yet pinned |
-| BiRefNet Lite 512 | `studioludens/birefnet-lite-512` | Repository README explicitly licenses ONNX weights and config under MIT; retain both copyright notices and MIT permission text | Complex-object candidate | Model-card revision observed; exact app artifact SHA-256 not yet recorded |
-| MODNet | `Xenova/modnet` | Hugging Face model card declares Apache-2.0 | Portrait-specific candidate | Revision and SHA-256 not yet pinned |
+BiRefNet Lite's model card explicitly covers its ONNX weights and permits commercial use and redistribution with the MIT copyright and permission notice. Its required copyright lines are:
+- Copyright (c) 2024 ZhengPeng
+- Copyright (c) 2026 Studio Ludens V.O.F.
 
-The browser model router currently declares commercial-use eligibility for these candidates. Treat that declaration as a project policy based on published repository metadata, not as proof that the exact mutable bytes fetched at runtime have been pinned and audited.
+The app currently fetches model weights from their upstream Hugging Face repositories. PixelStudio does not currently mirror these weight files in its own repository. If the weights are later self-hosted, bundled, or redistributed, include the full corresponding license text and required notices with the artifacts.
 
-## Optional server models
+## Model preprocessing and routing
 
-| Model | Published license | Actual implementation status |
+- ORMBG receives RGB values scaled to [0, 1] with no mean/std normalization. Its raw output uses per-image min-max normalization. The router uses ORMBG for portrait-focused fast processing.
+- BiRefNet Lite receives ImageNet-normalized RGB input and its logits are passed through sigmoid. It is preferred for known non-human object categories on capable WebGPU devices.
+- MODNet receives RGB values scaled to [0, 1] and normalized with mean/std 0.5/0.5. It is a secondary portrait/hair refinement model.
+
+These preprocessing rules follow the upstream model configuration and reference inference guidance. They do not imply a measured quality ranking for PixelStudio.
+
+## Restricted or optional models
+
+| Model | Published license / terms | Policy |
 |---|---|---|
-| SAM 2 | Official Meta repository says code and checkpoints are Apache-2.0 | Adapter exists but explicitly reports that interactive prompt-coordinate execution is not wired. It is not a working inference option yet. |
-| BRIA RMBG 3.0 | Commercial license required | Blocked by default. Do not enable without a valid license. |
+| BRIA RMBG 2.0 | CC BY-NC 4.0 | Excluded from commercial routing |
+| BRIA RMBG 3.0 | Commercial license required | Blocked unless a valid commercial license is obtained |
+| SAM 2 | Apache-2.0 | Optional server adapter is not a working interactive inference route until prompt-coordinate execution is wired and tested |
+| PramaLLC/BEN2 Enterprise | Proprietary/commercial terms | Not enabled; exact checkpoint rights require separate review |
 
-## Restricted or unused software
+## Software dependency audit
 
-| Package / model | License or terms | Policy |
-|---|---|---|
-| `@imgly/background-removal` | AGPL-3.0 for the open-source package | Not part of the default ONNX worker path. Package dependency removal is pending a complete source/import and lockfile cleanup. Do not use in a proprietary hosted deployment without an appropriate commercial license or reviewed compliance plan. |
-| BRIA RMBG 2.0 | CC BY-NC 4.0 | Not permitted for commercial use under that license; excluded from commercial routing. |
-| PramaLLC/BEN2 Enterprise | Proprietary/commercial terms | Not enabled. Verify the exact checkpoint license before adoption. |
+- `@imgly/background-removal` (AGPL-3.0) was audited for static imports, dynamic imports, re-exports and `require` calls. No executable imports were found.
+- The unused dependency was removed from `package.json` and `bun.lock` using Bun.
+- Remaining references in the model registry and Vite configuration are policy metadata / bundler exclusions only, not executable package imports.
 
-## Required before production redistribution
+## Remaining production gates
 
-1. Pin every model URL to an immutable upstream revision.
-2. Download the exact ONNX artifact and compute its SHA-256 from the bytes.
-3. Record exact filename, size, revision, checksum, license URL, and required notices.
-4. Validate tensor names, dimensions, normalization, output activation, and model adapter behavior.
-5. Include required notices with any self-hosted or redistributed model files.
-6. Add CI checks that reject missing or changed artifact pins/checksums.
-7. Keep training dataset citations and attribution notices where required.
+1. Add the upstream Apache-2.0 and MIT license texts to the deployment's third-party notices if PixelStudio starts redistributing model weights itself.
+2. Build a consent-cleared paired source-image / ground-truth matte dataset and measure MAE, IoU, precision, recall and boundary F1 by category.
+3. Run repeatable WebGPU/WASM benchmarks on physical Android, iOS, Windows and macOS devices.
+4. Verify actual browser inference and fallback behavior on supported browsers and target devices.
+5. Link an authorized Vercel project and verify Preview and Production deployment health.
 
-No benchmark ranking or model quality percentage should be published until a consent-cleared paired image/ground-truth dataset and repeatable target-device runs exist.
+No model ranking, quality percentage, or physical-device latency claim should be published until those tests have completed.
