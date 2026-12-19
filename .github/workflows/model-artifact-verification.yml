@@ -1,0 +1,40 @@
+name: Verify pinned model artifacts
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Download and hash exact pinned ONNX model files
+        required: true
+        type: choice
+        default: all
+        options:
+          - all
+          - ormbg-int8
+          - ormbg-fp16
+          - birefnet-lite-512-fp16
+          - modnet-int8
+
+permissions:
+  contents: read
+
+concurrency:
+  group: model-artifact-verification
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Download and SHA-256 verify model artifacts
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Hash exact pinned model bytes
+        run: node scripts/verify-model-artifacts.mjs "${{ inputs.model }}"
