@@ -28,7 +28,19 @@ On 2026-12-19, GitHub Actions downloaded the exact four immutable model files, r
 | BiRefNet Lite FP16 | `input_image` / FLOAT / `[1, 3, 512, 512]` | `output_image` / FLOAT / `[1, 1, 512, 512]` | 17 |
 | MODNet INT8 | `input` / FLOAT / `[batch_size, 3, height, width]` | `output` / FLOAT / `[batch_size, 1, height, width]` | 11 |
 
-All four models expose one RGB NCHW input and a first single-channel matte output, matching the worker's current feed/output handling. MODNet intentionally uses symbolic batch and spatial dimensions. This verifies graph metadata and adapter shape assumptions; it does not prove numerical inference quality, WebGPU kernel compatibility, or browser performance.
+All four models expose one RGB NCHW input and a first single-channel matte output, matching the worker's current feed/output handling. MODNet intentionally uses symbolic batch and spatial dimensions. The ONNX metadata audit validates the graph shapes, while upstream preprocessor configurations and reference inference code establish the normalization rules below.
+
+## Preprocessing and matte postprocessing
+
+| Model | RGB input conversion | Alpha output conversion | Routing |
+|---|---|---|---|
+| ORMBG INT8 / FP16 | `pixel / 255`, no mean/std normalization | Per-image min-max normalization, matching upstream ORMBG inference | Human subjects / portraits |
+| BiRefNet Lite FP16 | Rescale by `1/255`, then ImageNet mean/std normalization | Sigmoid on logits | Products, animals, objects and complex scenes on capable devices |
+| MODNet INT8 | Rescale by `1/255`, then mean/std `0.5 / 0.5` | Probability-like output with guarded sigmoid fallback | Secondary portrait / hair refinement |
+
+The ORMBG registry previously used `mean=[128,128,128]` and `std=[256,256,256]`, which did not match the model's published `do_normalize=false` and `rescale_factor=1/255` configuration. This has been corrected to `mean=[0,0,0]` and `std=[255,255,255]`. Its raw matte is now min-max normalized as in the upstream inference implementation. General-object routing now prefers BiRefNet when the device supports the heavier WebGPU path; memory-constrained devices disclose when they must fall back to portrait-focused ORMBG.
+
+This validates preprocessing provenance and code-path selection, not the final visual quality on real images. ORMBG's own model documentation warns that it is optimized for human subjects and can perform poorly on general objects.
 
 ## Model policy
 
@@ -41,11 +53,12 @@ All four models expose one RGB NCHW input and a first single-channel matte outpu
 
 1. [x] Download all four exact pinned ONNX artifacts in GitHub Actions and independently recompute SHA-256. All four matched the registry.
 2. [x] Enforce SHA-256 verification before ONNX session creation. Missing or mismatched hashes are rejected and the router falls back to ORMBG INT8.
-3. [x] Parse ONNX input/output tensor names, dtypes, dimensions and opsets. All four graphs match the worker's single RGB NCHW input and first single-channel matte output contract.
-4. Include MIT/Apache license texts and attribution notices if model files are self-hosted or redistributed by PixelStudio.
-5. Assemble a consent-cleared paired image/ground-truth matte dataset with at least 10 reviewed pairs per category.
-6. Run repeatable WebGPU/WASM benchmarks on actual Android, iOS, Windows and macOS devices.
-7. [x] Audit executable source imports of `@imgly/background-removal`. No static, dynamic, re-export or require imports were found. The unused AGPL-3.0 package was removed and `bun.lock` regenerated with Bun.
+3. [x] Align ORMBG input scaling and min-max output normalization with upstream reference inference; route known non-human categories to BiRefNet on capable devices.
+4. [x] Parse ONNX input/output tensor names, dtypes, dimensions and opsets. All four graphs match the worker's single RGB NCHW input and first single-channel matte output contract.
+5. Include MIT/Apache license texts and attribution notices if model files are self-hosted or redistributed by PixelStudio.
+6. Assemble a consent-cleared paired image/ground-truth matte dataset with at least 10 reviewed pairs per category.
+7. Run repeatable WebGPU/WASM benchmarks on actual Android, iOS, Windows and macOS devices.
+8. [x] Audit executable source imports of `@imgly/background-removal`. No static, dynamic, re-export or require imports were found. The unused AGPL-3.0 package was removed and `bun.lock` regenerated with Bun.
 
 ## Benchmark evidence
 
