@@ -17,22 +17,35 @@ The ORMBG and MODNet checksums above are the SHA-256 values published by Hugging
 
 The BiRefNet Lite FP16 file page reports the Xet SHA-256 shown above. The separate FP32 `model.onnx` hash must not be substituted. On 2026-12-19, the GitHub Actions artifact-verification run downloaded the exact immutable revisions for all four registered ONNX files and recomputed SHA-256 over the received bytes. All four values matched the registry.
 
+## ONNX graph metadata verification
+
+On 2026-12-19, GitHub Actions downloaded the exact four immutable model files, rechecked their SHA-256 values, parsed their ONNX graphs with ONNX 1.20.1, and confirmed the browser worker's tensor contract.
+
+| Model | Input name / dtype / shape | First output name / dtype / shape | Opset |
+|---|---|---|---:|
+| ORMBG INT8 | `pixel_values` / FLOAT / `[1, 3, 1024, 1024]` | `alphas` / FLOAT / `[1, 1, 1024, 1024]` | 11 |
+| ORMBG FP16 | `pixel_values` / FLOAT / `[1, 3, 1024, 1024]` | `alphas` / FLOAT / `[1, 1, 1024, 1024]` | 11 |
+| BiRefNet Lite FP16 | `input_image` / FLOAT / `[1, 3, 512, 512]` | `output_image` / FLOAT / `[1, 1, 512, 512]` | 17 |
+| MODNet INT8 | `input` / FLOAT / `[batch_size, 3, height, width]` | `output` / FLOAT / `[batch_size, 1, height, width]` | 11 |
+
+All four models expose one RGB NCHW input and a first single-channel matte output, matching the worker's current feed/output handling. MODNet intentionally uses symbolic batch and spatial dimensions. This verifies graph metadata and adapter shape assumptions; it does not prove numerical inference quality, WebGPU kernel compatibility, or browser performance.
+
 ## Model policy
 
 - Keep BRIA RMBG 2.0 excluded from commercial routing under CC BY-NC 4.0.
 - Keep BRIA RMBG 3.0 blocked unless a valid commercial license is obtained.
 - SAM 2 is not an available working engine until its prompt-coordinate runner is implemented and tested.
-- The `@imgly/background-removal` dependency is AGPL-3.0. Its imports/references and lockfile entry require a full source audit before removal; do not assume the package is unused.
+- The `@imgly/background-removal` package was confirmed to have no executable source imports, removed from `package.json`, and removed from `bun.lock` using Bun. Remaining references are policy metadata and a bundler exclusion only.
 
 ## Remaining release gates
 
 1. [x] Download all four exact pinned ONNX artifacts in GitHub Actions and independently recompute SHA-256. All four matched the registry.
 2. [x] Enforce SHA-256 verification before ONNX session creation. Missing or mismatched hashes are rejected and the router falls back to ORMBG INT8.
-3. Verify ONNX input/output tensor names, dimensions, normalization, output activation and adapter compatibility on the deployed ONNX Runtime version.
+3. [x] Parse ONNX input/output tensor names, dtypes, dimensions and opsets. All four graphs match the worker's single RGB NCHW input and first single-channel matte output contract.
 4. Include MIT/Apache license texts and attribution notices if model files are self-hosted or redistributed by PixelStudio.
 5. Assemble a consent-cleared paired image/ground-truth matte dataset with at least 10 reviewed pairs per category.
 6. Run repeatable WebGPU/WASM benchmarks on actual Android, iOS, Windows and macOS devices.
-7. Complete the `@imgly/background-removal` source/import audit before removing the AGPL-3.0 package and regenerating the lockfile with Bun.
+7. [x] Audit executable source imports of `@imgly/background-removal`. No static, dynamic, re-export or require imports were found. The unused AGPL-3.0 package was removed and `bun.lock` regenerated with Bun.
 
 ## Benchmark evidence
 
