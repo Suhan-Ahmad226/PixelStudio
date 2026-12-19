@@ -370,12 +370,25 @@ function prepareRoiInput(
   ctx.fillRect(0, 0, inferDim, inferDim);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(sourceImage, sx, sy, sw, sh, 0, 0, inferDim, inferDim);
+  // Keep the ROI crop's original geometry. Stretching a portrait or landscape
+  // crop into a square can distort the subject and degrade the refinement matte.
+  const padRect = calculateLetterboxRect(sw, sh, inferDim);
+  ctx.drawImage(
+    sourceImage,
+    sx,
+    sy,
+    sw,
+    sh,
+    padRect.x,
+    padRect.y,
+    padRect.w,
+    padRect.h
+  );
 
   const rgba = new Uint8ClampedArray(ctx.getImageData(0, 0, inferDim, inferDim).data);
   canvas.width = 0;
   canvas.height = 0;
-  return {rgba, width: inferDim, height: inferDim};
+  return {rgba, width: inferDim, height: inferDim, padRect};
 }
 
 function captureGuideRgba(
@@ -459,7 +472,7 @@ async function dispatchWorkerInference(
     primaryRgba: Uint8ClampedArray;
     primaryDim: number;
     fallbackInput: {rgba: Uint8ClampedArray; dim: number} | null;
-    roiInput: {rgba: Uint8ClampedArray; width: number; height: number} | null;
+    roiInput: {rgba: Uint8ClampedArray; width: number; height: number; padRect: PadRect} | null;
     secondaryInput: {rgba: Uint8ClampedArray; width: number; height: number} | null;
     onRawProgress: (key: string, current: number, total: number) => void;
     signal?: AbortSignal;
@@ -811,7 +824,12 @@ export async function runLocalAiBackgroundRemoval(
         new Uint8Array(inferRes.roiAlphaBuffer),
         inferRes.roiW,
         inferRes.roiH,
-        {x: 0, y: 0, w: inferRes.roiW, h: inferRes.roiH},
+        {
+          x: (roiInput!.padRect.x / roiInput!.width) * inferRes.roiW,
+          y: (roiInput!.padRect.y / roiInput!.height) * inferRes.roiH,
+          w: (roiInput!.padRect.w / roiInput!.width) * inferRes.roiW,
+          h: (roiInput!.padRect.h / roiInput!.height) * inferRes.roiH,
+        },
         rw,
         rh
       );
