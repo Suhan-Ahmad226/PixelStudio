@@ -27,7 +27,7 @@ This is a source-level audit. It does not claim real-device validation, model-we
 
 `src/engine/bgRemoval.worker.ts` imports ONNX Runtime dynamically, but `package.json` does not list `onnxruntime-web` as a direct dependency. The current `bun.lock` contains version `1.21.0` through dependency resolution, but relying on a transitive/peer dependency is fragile.
 
-Action: declare `onnxruntime-web: 1.21.0` directly and keep the Bun lockfile root workspace dependency in sync. Do not upgrade the runtime independently of the worker's WASM asset path, currently pinned to 1.21.0.
+Status on this branch: addressed. `onnxruntime-web: 1.21.0` is now a direct dependency and the Bun lockfile workspace dependency is synchronized. The Bun workspace name was also aligned with `package.json` (`pixel-studio`). Do not upgrade the runtime independently of the worker's WASM asset path, currently pinned to 1.21.0.
 
 ### P1: Remove unused restricted package only after usage audit
 
@@ -62,7 +62,7 @@ Record browser/OS/device class, WebGPU adapter availability, backend, model revi
 
 ## Phase 0 exit criteria
 
-- [ ] Direct runtime dependency declared and lockfile consistent.
+- [x] Direct runtime dependency declared and lockfile consistent.
 - [ ] All imports of the IMG.LY wrapper identified; remove only if unused.
 - [ ] Model artifact revisions, hashes and licenses recorded.
 - [ ] Benchmark dataset manifest and consent/attribution records prepared.
