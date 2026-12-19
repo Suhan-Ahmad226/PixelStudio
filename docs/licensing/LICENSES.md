@@ -39,7 +39,7 @@ These preprocessing rules follow the upstream model configuration and reference 
 
 - `@imgly/background-removal` (AGPL-3.0) was audited for static imports, dynamic imports, re-exports and `require` calls. No executable imports were found.
 - The unused dependency was removed from `package.json` and `bun.lock` using Bun.
-- Remaining references in the model registry and Vite configuration are policy metadata / bundler exclusions only, not executable package imports.
+- The remaining reference in the model registry is policy metadata only; the stale Vite optimizer exclusion has also been removed.
 
 ## Remaining production gates
 
