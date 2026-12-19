@@ -90,6 +90,7 @@ export const COMMERCIAL_MODEL_REGISTRY: Record<ModelId, ModelSpec> = {
     repositoryUrl: 'https://huggingface.co/studioludens/birefnet-lite-512',
     onnxUrl: 'https://huggingface.co/studioludens/birefnet-lite-512/resolve/962e67969ec6acec9c19fab76acee4f5e22e990c/onnx/model_fp16.onnx',
     artifactRevision: '962e67969ec6acec9c19fab76acee4f5e22e990c',
+    artifactSha256: 'eff9216bb2f9d3f023d9c2b7196845a7485739ab1f231593633e4d2344ffc516',
     approxBytes: 94_000_000,
     inputDim: 512,
     normMean: [123.675, 116.28, 103.53], // ImageNet [0.485, 0.456, 0.406] * 255
