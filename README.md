@@ -1,6 +1,6 @@
-# Pixel Studio
+# BGPic
 
-Pixel Studio is a free, browser-first image editing toolkit built with React, TypeScript, Vite and Tailwind CSS. It is designed to process images locally in the browser wherever the selected feature and browser support allow it.
+BGPic is a free, browser-first image editing toolkit built with React, TypeScript, Vite and Tailwind CSS. It is designed to process images locally in the browser wherever the selected feature and browser support allow it.
 
 ## Features
 

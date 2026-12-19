@@ -1,4 +1,3 @@
-import {PDFDocument} from 'pdf-lib';
 import {OutputFormat} from '../types/studio';
 
 export function canvasToBlob(canvas: HTMLCanvasElement, mime: string, quality?: number): Promise<Blob> {
@@ -69,16 +68,21 @@ export async function encodeCanvasToIco(canvas: HTMLCanvasElement, sizes: number
   const entries: Array<{size: number; pngBytes: Uint8Array}> = [];
   for (const s of sizes) {
     const tmp = document.createElement('canvas');
-    tmp.width = s;
-    tmp.height = s;
-    const ctx = tmp.getContext('2d');
-    if (!ctx) continue;
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(canvas, 0, 0, s, s);
-    const pngBlob = await canvasToBlob(tmp, 'image/png');
-    const pngBytes = new Uint8Array(await pngBlob.arrayBuffer());
-    entries.push({size: s, pngBytes});
+    try {
+      tmp.width = s;
+      tmp.height = s;
+      const ctx = tmp.getContext('2d');
+      if (!ctx) continue;
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(canvas, 0, 0, s, s);
+      const pngBlob = await canvasToBlob(tmp, 'image/png');
+      const pngBytes = new Uint8Array(await pngBlob.arrayBuffer());
+      entries.push({size: s, pngBytes});
+    } finally {
+      tmp.width = 0;
+      tmp.height = 0;
+    }
   }
 
   const headerSize = 6 + entries.length * 16;
@@ -111,7 +115,10 @@ export async function encodeCanvasToIco(canvas: HTMLCanvasElement, sizes: number
 
 // Single-image PDF export via pdf-lib
 export async function encodeCanvasToPdf(canvas: HTMLCanvasElement, quality = 0.92): Promise<Blob> {
-  const jpgBlob = await canvasToBlob(canvas, 'image/jpeg', quality);
+  const [{PDFDocument}, jpgBlob] = await Promise.all([
+    import('pdf-lib'),
+    canvasToBlob(canvas, 'image/jpeg', quality),
+  ]);
   const jpgBytes = await jpgBlob.arrayBuffer();
   const pdfDoc = await PDFDocument.create();
   const jpgImage = await pdfDoc.embedJpg(jpgBytes);
@@ -144,13 +151,16 @@ export async function injectJpegDpi(blob: Blob, dpi: number): Promise<Blob> {
 }
 
 export function isAvifEncodingSupported(): boolean {
+  const c = document.createElement('canvas');
   try {
-    const c = document.createElement('canvas');
     c.width = 2;
     c.height = 2;
     return c.toDataURL('image/avif').startsWith('data:image/avif');
   } catch {
     return false;
+  } finally {
+    c.width = 0;
+    c.height = 0;
   }
 }
 

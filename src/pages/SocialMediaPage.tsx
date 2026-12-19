@@ -5,6 +5,8 @@ import {useStudio} from '../context/StudioContext';
 import {encodeCanvasByFormat} from '../engine/encoders';
 import {saveHistoryRecord} from '../engine/historyDb';
 import {UploadDropzone} from '../components/UploadDropzone';
+import {NumericInput} from '../components/NumericInput';
+import {AdUnit} from '../components/ads/AdUnit';
 import {SocialPreset} from '../types/studio';
 
 export const SocialMediaPage: React.FC = () => {
@@ -17,6 +19,8 @@ export const SocialMediaPage: React.FC = () => {
   const [zoom, setZoom] = useState(1);
   const [offsetX, setOffsetX] = useState(0);
   const [offsetY, setOffsetY] = useState(0);
+  const [isExporting, setIsExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -63,7 +67,9 @@ export const SocialMediaPage: React.FC = () => {
   }, [activeImage, width, height, fitMode, bgColor, zoom, offsetX, offsetY]);
 
   const handleDownload = async () => {
-    if (!canvasRef.current || !activeImage) return;
+    if (!canvasRef.current || !activeImage || isExporting) return;
+    setIsExporting(true);
+    setExportError(null);
     let url: string | null = null;
     try {
       const blob = await encodeCanvasByFormat(canvasRef.current, 'image/jpeg', 92);
@@ -92,7 +98,9 @@ export const SocialMediaPage: React.FC = () => {
     } catch (err) {
       if (url) URL.revokeObjectURL(url);
       console.error('Social image export failed:', err);
-      window.alert(err instanceof Error ? err.message : 'Could not export the image. Please try again.');
+      setExportError(err instanceof Error ? err.message : 'Could not export the image. Please try again.');
+    } finally {
+      setIsExporting(false);
     }
   };
 
@@ -118,6 +126,15 @@ export const SocialMediaPage: React.FC = () => {
           </button>
         )}
       </div>
+
+      {exportError && (
+        <div
+          role="alert"
+          className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-800 dark:border-red-900 dark:bg-red-950/50 dark:text-red-200"
+        >
+          {exportError}
+        </div>
+      )}
 
       {!activeImage ? (
         <div className="mt-8">
@@ -152,23 +169,29 @@ export const SocialMediaPage: React.FC = () => {
               <div className="grid grid-cols-2 gap-3">
                 <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
                   Width (px)
-                  <input
-                    type="number"
+                  <NumericInput
                     value={width}
                     min={100}
                     max={5000}
-                    onChange={(e) => setWidth(Math.min(5000, Math.max(100, Number(e.target.value) || 500)))}
+                    integer
+                    fallback={selected.width}
+                    onChange={(next) => {
+                      if (next !== null) setWidth(next);
+                    }}
                     className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono-tabular text-sm dark:border-slate-700 dark:bg-slate-800"
                   />
                 </label>
                 <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
                   Height (px)
-                  <input
-                    type="number"
+                  <NumericInput
                     value={height}
                     min={100}
                     max={5000}
-                    onChange={(e) => setHeight(Math.min(5000, Math.max(100, Number(e.target.value) || 500)))}
+                    integer
+                    fallback={selected.height}
+                    onChange={(next) => {
+                      if (next !== null) setHeight(next);
+                    }}
                     className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono-tabular text-sm dark:border-slate-700 dark:bg-slate-800"
                   />
                 </label>
@@ -228,6 +251,7 @@ export const SocialMediaPage: React.FC = () => {
                 </div>
                 <input
                   type="range"
+                  aria-label="Zoom level"
                   min={0.5}
                   max={2.5}
                   step={0.02}
@@ -264,11 +288,12 @@ export const SocialMediaPage: React.FC = () => {
               <div className="flex gap-2 pt-1">
                 <button
                   type="button"
+                  disabled={isExporting}
                   onClick={handleDownload}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-blue-700 py-2.5 text-xs font-semibold text-white hover:bg-blue-800 dark:bg-blue-600"
+                  className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-blue-700 py-2.5 text-xs font-semibold text-white hover:bg-blue-800 disabled:opacity-60 dark:bg-blue-600"
                 >
                   <Download className="h-4 w-4" />
-                  Download ({width}×{height})
+                  {isExporting ? 'Exporting...' : `Download (${width}×${height})`}
                 </button>
                 <button
                   type="button"
@@ -290,6 +315,8 @@ export const SocialMediaPage: React.FC = () => {
           </div>
         </div>
       )}
+
+      <AdUnit slotKey="tool" minHeight={100} className="mt-8" />
     </div>
   );
 };

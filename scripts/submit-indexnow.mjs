@@ -62,9 +62,6 @@ const currentSitemapPath = path.resolve('public/sitemap.xml');
 if (fs.existsSync(currentSitemapPath)) {
   const currentXml = fs.readFileSync(currentSitemapPath, 'utf8');
   const currentUrls = [...currentXml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1].trim());
-  for (const url of currentUrls) {
-    if (routes.has(new URL(url).pathname)) routes.add(new URL(url).pathname);
-  }
   try {
     const previousXml = execFileSync('git', ['show', `${before}:public/sitemap.xml`], {encoding: 'utf8'});
     const previousUrls = [...previousXml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1].trim());

@@ -77,11 +77,11 @@ for (const route of routes) {
   if (countScriptMatches(html, 'pagead2\\.googlesyndication\\.com/pagead/js/adsbygoogle\\.js') > 1) {
     failures.push(`${route}: duplicate AdSense verification script detected`);
   }
-  if (/ca-pub-XXXXXXXXXXXXXXXX/i.test(html) || /G-XXXXXXXXXX/.test(html)) {
-    failures.push(`${route}: leaked placeholder AdSense or GA4 ID detected in built HTML`);
+  if (/ca-pub-XXXXXXXXXXXXXXXX/i.test(html) || /G-XXXXXXXXXX/.test(html) || /support@example\.com/i.test(html)) {
+    failures.push(`${route}: leaked placeholder AdSense, GA4, or email value detected in built HTML`);
   }
-  if (countScriptMatches(html, 'googletagmanager\\.com/gtag/js') > 1) {
-    failures.push(`${route}: duplicate Google tag script detected`);
+  if (countScriptMatches(html, 'googletagmanager\\.com/(?:gtag|gtm)\\.js') > 1) {
+    failures.push(`${route}: duplicate Google tag/GTM script detected`);
   }
 
   if (titles.has(title)) failures.push(`${route}: duplicate title with ${titles.get(title)}`);
@@ -103,6 +103,9 @@ if (!fs.existsSync(historyFile)) {
   if (countScriptMatches(historyHtml, 'pagead2\\.googlesyndication\\.com/pagead/js/adsbygoogle\\.js') > 0) {
     failures.push('/history: must not contain AdSense verification script.');
   }
+  if (countScriptMatches(historyHtml, 'googletagmanager\\.com/(?:gtag|gtm)\\.js') > 0) {
+    failures.push('/history: must not contain Google Analytics or GTM tracking script.');
+  }
   if (routes.includes('/history')) failures.push('/history: must stay out of sitemap.');
 }
 
@@ -118,6 +121,9 @@ if (!fs.existsSync(notFoundFile)) {
   if (countScriptMatches(notFoundHtml, 'pagead2\\.googlesyndication\\.com/pagead/js/adsbygoogle\\.js') > 0) {
     failures.push('404.html: must not contain AdSense verification script.');
   }
+  if (countScriptMatches(notFoundHtml, 'googletagmanager\\.com/(?:gtag|gtm)\\.js') > 0) {
+    failures.push('404.html: must not contain Google Analytics or GTM tracking script.');
+  }
   if (!notFoundHtml.includes('id="root"')) failures.push('404.html: missing application root.');
 }
 
@@ -127,8 +133,10 @@ if (!fs.existsSync(adsTxtFile)) {
 } else {
   const adsTxt = fs.readFileSync(adsTxtFile, 'utf8');
   if (/<html/i.test(adsTxt)) failures.push('dist/ads.txt must be plain text, not HTML.');
-  if (/pub-XXXXXXXXXXXXXXXX|pub-\\d{16}/i.test(adsTxt)) failures.push('dist/ads.txt contains a placeholder publisher ID. Add the exact AdSense seller declaration only after approval.');
-  if (!adsTxt.includes('f08c47fec0942fa0') && /google\\.com\\s*,/i.test(adsTxt)) failures.push('dist/ads.txt has a Google seller line without the required seller tag.');
+  if (/pub-X+|pub-0{16}/i.test(adsTxt)) failures.push('dist/ads.txt contains a placeholder publisher ID.');
+  if (!/^google\.com,\s*pub-\d{16},\s*(DIRECT|RESELLER),\s*f08c47fec0942fa0/im.test(adsTxt)) {
+    failures.push('dist/ads.txt must contain a valid Google AdSense seller line (google.com, pub-..., DIRECT/RESELLER, f08c47fec0942fa0).');
+  }
 }
 
 const robotsTxtFile = path.join(dist, 'robots.txt');

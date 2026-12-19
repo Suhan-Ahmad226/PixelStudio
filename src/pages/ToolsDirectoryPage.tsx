@@ -4,6 +4,7 @@ import {TOOL_CATALOGUE, ToolDefinition} from '../data/presets';
 import {useStudio} from '../context/StudioContext';
 import {getToolIcon} from './HomePage';
 import {Breadcrumbs} from '../components/Breadcrumbs';
+import {prefetchRoute} from '../utils/routePrefetch';
 
 export const ToolsDirectoryPage: React.FC = () => {
   const {t, language, navigate} = useStudio();
@@ -73,18 +74,20 @@ export const ToolsDirectoryPage: React.FC = () => {
         ))}
       </div>
 
-      <div className="mt-6 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((tool) => {
           const Icon = getToolIcon(tool.id);
           return (
             <a
               key={tool.id}
               href={tool.route}
+              onMouseEnter={() => prefetchRoute(tool.route)}
+              onFocus={() => prefetchRoute(tool.route)}
               onClick={(e) => {
                 e.preventDefault();
                 navigate(tool.route, tool.editorTab);
               }}
-              className="group flex items-center gap-3.5 rounded-xl border border-slate-200 bg-white p-4 text-left transition-colors hover:border-blue-600 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-blue-500"
+              className="group flex min-w-0 w-full items-center gap-3.5 overflow-hidden rounded-xl border border-slate-200 bg-white p-4 text-left transition-colors hover:border-blue-600 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-blue-500"
             >
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-blue-700 group-hover:bg-blue-50 dark:bg-slate-800 dark:text-blue-400">
                 <Icon className="h-5 w-5" />

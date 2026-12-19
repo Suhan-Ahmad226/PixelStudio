@@ -20,6 +20,7 @@ import {useStudio} from '../context/StudioContext';
 import {ToolId} from '../types/studio';
 import {UploadDropzone} from '../components/UploadDropzone';
 import {AdUnit} from '../components/ads/AdUnit';
+import {prefetchRoute} from '../utils/routePrefetch';
 
 export function getToolIcon(id: ToolId) {
   switch (id) {
@@ -154,18 +155,20 @@ export const HomePage: React.FC = () => {
         </div>
 
         {/* Organized Responsive Tool Cards */}
-        <div className="mt-6 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-6 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
           {filteredTools.map((tool) => {
             const Icon = getToolIcon(tool.id);
             return (
               <a
                 key={tool.id}
                 href={tool.route}
+                onMouseEnter={() => prefetchRoute(tool.route)}
+                onFocus={() => prefetchRoute(tool.route)}
                 onClick={(e) => {
                   e.preventDefault();
                   navigate(tool.route, tool.editorTab);
                 }}
-                className="group flex items-center gap-3.5 rounded-xl border border-slate-200 bg-white p-4 text-left transition-colors hover:border-blue-600 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-blue-500"
+                className="group flex min-w-0 w-full items-center gap-3.5 overflow-hidden rounded-xl border border-slate-200 bg-white p-4 text-left transition-colors hover:border-blue-600 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-blue-500"
               >
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-blue-700 transition-colors group-hover:bg-blue-50 dark:bg-slate-800 dark:text-blue-400">
                   <Icon className="h-5 w-5" />
@@ -215,6 +218,8 @@ export const HomePage: React.FC = () => {
           <div className="flex items-center justify-between sm:justify-end">
             <a
               href="/faq"
+              onMouseEnter={() => prefetchRoute('/faq')}
+              onFocus={() => prefetchRoute('/faq')}
               onClick={(e) => {
                 e.preventDefault();
                 navigate('/faq');

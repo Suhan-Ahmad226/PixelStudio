@@ -34,6 +34,7 @@ const SUPPORTED_EXTENSIONS = new Set([
 export function sanitizeFilename(name: string): string {
   const cleaned = name
     .replace(/[<>:"/\\|?*\x00-\x1F]/g, '_')
+    .trim()
     .replace(/\s+/g, '-')
     .replace(/\.+$/g, '')
     .trim();
@@ -157,8 +158,9 @@ export async function validateImageFile(file: File, allowPdf = false): Promise<F
     };
   }
 
-  const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
-  const headerBuf = await file.slice(0, 64).arrayBuffer();
+  const hasDot = file.name.includes('.');
+  const ext = hasDot ? file.name.split('.').pop()?.toLowerCase() ?? '' : '';
+  const headerBuf = await file.slice(0, 1024).arrayBuffer();
   const bytes = new Uint8Array(headerBuf);
 
   // Detect the actual format from its signature instead of trusting the filename.
@@ -176,8 +178,8 @@ export async function validateImageFile(file: File, allowPdf = false): Promise<F
     if (brand === 'avif' || brand === 'avis') detectedMime = 'image/avif';
     else if (['heic', 'heix', 'hevc', 'hevx', 'hevm', 'heim', 'heis', 'heif', 'mif1', 'msf1'].includes(brand)) detectedMime = 'image/heic';
   } else {
-    const headText = new TextDecoder().decode(bytes).trim().toLowerCase();
-    if (headText.startsWith('<svg') || headText.startsWith('<?xml')) detectedMime = 'image/svg+xml';
+    const headText = new TextDecoder().decode(bytes).replace(/^\uFEFF/, '').trim().toLowerCase();
+    if (headText.includes('<svg') || headText.startsWith('<?xml')) detectedMime = 'image/svg+xml';
   }
 
   // HEIC/HEIF containers can use different compatible brands.
@@ -205,7 +207,7 @@ export async function validateImageFile(file: File, allowPdf = false): Promise<F
 
   if (detectedMime === 'application/pdf' && allowPdf) return {valid: true, detectedMime};
 
-  if (!detectedMime.startsWith('image/') || !SUPPORTED_EXTENSIONS.has(ext)) {
+  if (!detectedMime.startsWith('image/') || (ext && !SUPPORTED_EXTENSIONS.has(ext))) {
     return {
       valid: false,
       detectedMime,

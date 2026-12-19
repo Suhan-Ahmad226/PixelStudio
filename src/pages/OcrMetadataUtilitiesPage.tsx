@@ -83,8 +83,41 @@ export const OcrMetadataUtilitiesPage: React.FC<{initialTab: UtilTab}> = ({initi
   const [copiedBase64, setCopiedBase64] = useState(false);
   const [copiedHex, setCopiedHex] = useState(false);
   const [isGeneratingFavicon, setIsGeneratingFavicon] = useState(false);
+  const [faviconError, setFaviconError] = useState<string | null>(null);
+  const [isStrippingMetadata, setIsStrippingMetadata] = useState(false);
+  const [metadataError, setMetadataError] = useState<string | null>(null);
+  const [isEncodingBase64, setIsEncodingBase64] = useState(false);
+  const [base64Error, setBase64Error] = useState<string | null>(null);
+  const [barcodeValid, setBarcodeValid] = useState(true);
 
+  const isMountedRef = useRef(true);
+  const activeOcrWorkerRef = useRef<Awaited<ReturnType<(typeof import('tesseract.js'))['createWorker']>> | null>(null);
+  const ocrRunIdRef = useRef(0);
   const skipInitialTabSyncRef = useRef(false);
+
+  const copyToClipboard = async (text: string, onCopied: (ok: boolean) => void) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      onCopied(true);
+      window.setTimeout(() => {
+        if (isMountedRef.current) onCopied(false);
+      }, 1800);
+    } catch {
+      onCopied(false);
+    }
+  };
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      ocrRunIdRef.current++;
+      if (activeOcrWorkerRef.current) {
+        activeOcrWorkerRef.current.terminate().catch(() => {});
+        activeOcrWorkerRef.current = null;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (skipInitialTabSyncRef.current) {
@@ -117,6 +150,7 @@ export const OcrMetadataUtilitiesPage: React.FC<{initialTab: UtilTab}> = ({initi
     if (tab !== 'qr' || !barcodeSvgRef.current) return;
     if (!barcodeInput.trim()) {
       barcodeSvgRef.current.innerHTML = '';
+      setBarcodeValid(false);
       return;
     }
     try {
@@ -128,8 +162,10 @@ export const OcrMetadataUtilitiesPage: React.FC<{initialTab: UtilTab}> = ({initi
         background: '#ffffff',
         lineColor: '#0f172a',
       });
+      setBarcodeValid(true);
     } catch {
       barcodeSvgRef.current.innerHTML = '';
+      setBarcodeValid(false);
     }
   }, [barcodeInput, tab]);
 
@@ -171,6 +207,7 @@ export const OcrMetadataUtilitiesPage: React.FC<{initialTab: UtilTab}> = ({initi
 
   const runOcr = async () => {
     if (!activeImage) return;
+    const runId = ++ocrRunIdRef.current;
     setOcrError(null);
     setOcrProgress({status: 'Loading Tesseract OCR engine...', pct: 5});
     let worker: Awaited<ReturnType<(typeof import('tesseract.js'))['createWorker']>> | null = null;
@@ -178,23 +215,33 @@ export const OcrMetadataUtilitiesPage: React.FC<{initialTab: UtilTab}> = ({initi
       const {createWorker} = await import('tesseract.js');
       worker = await createWorker(ocrLang, 1, {
         logger: (m: {status: string; progress: number}) => {
+          if (!isMountedRef.current || ocrRunIdRef.current !== runId) return;
           setOcrProgress({
             status: m.status,
             pct: Math.round((m.progress || 0) * 100),
           });
         },
       });
+      activeOcrWorkerRef.current = worker;
+      if (!isMountedRef.current || ocrRunIdRef.current !== runId) return;
       const {
         data: {text},
       } = await worker.recognize(activeImage.imageElement);
-      setOcrText(text.trim() || '(No text detected in image)');
+      if (isMountedRef.current && ocrRunIdRef.current === runId) {
+        setOcrText(text.trim() || '(No text detected in image)');
+      }
     } catch (err) {
-      setOcrError(
-        err instanceof Error
-          ? err.message
-          : 'OCR failed. Language traineddata requires an internet connection on first run.'
-      );
+      if (isMountedRef.current && ocrRunIdRef.current === runId) {
+        setOcrError(
+          err instanceof Error
+            ? err.message
+            : 'OCR failed. Language traineddata requires an internet connection on first run.'
+        );
+      }
     } finally {
+      if (activeOcrWorkerRef.current === worker) {
+        activeOcrWorkerRef.current = null;
+      }
       if (worker) {
         try {
           await worker.terminate();
@@ -202,62 +249,75 @@ export const OcrMetadataUtilitiesPage: React.FC<{initialTab: UtilTab}> = ({initi
           // ignore terminate cleanup error
         }
       }
-      setOcrProgress(null);
+      if (isMountedRef.current && ocrRunIdRef.current === runId) {
+        setOcrProgress(null);
+      }
     }
   };
 
   const stripExifAndDownload = async () => {
-    if (!activeImage) return;
+    if (!activeImage || isStrippingMetadata) return;
+    setIsStrippingMetadata(true);
+    setMetadataError(null);
     const c = document.createElement('canvas');
-    c.width = activeImage.width;
-    c.height = activeImage.height;
-    const ctx = c.getContext('2d');
-    if (!ctx) return;
-    ctx.drawImage(activeImage.imageElement, 0, 0);
-    const mime =
-      activeImage.mimeType === 'image/png'
-        ? 'image/png'
-        : activeImage.mimeType === 'image/webp'
-          ? 'image/webp'
-          : 'image/jpeg';
-    const ext = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
-    const blob = await canvasToBlob(c, mime, 0.94);
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `clean-no-exif-${activeImage.fileName.replace(/\.[^.]+$/, '')}.${ext}`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    try {
+      c.width = activeImage.width;
+      c.height = activeImage.height;
+      const ctx = c.getContext('2d');
+      if (!ctx) throw new Error('Canvas context unavailable.');
+      ctx.drawImage(activeImage.imageElement, 0, 0);
+      const mime =
+        activeImage.mimeType === 'image/png'
+          ? 'image/png'
+          : activeImage.mimeType === 'image/webp'
+            ? 'image/webp'
+            : 'image/jpeg';
+      const ext = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
+      const blob = await canvasToBlob(c, mime, 0.94);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `clean-no-exif-${activeImage.fileName.replace(/\.[^.]+$/, '')}.${ext}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
 
-    await saveHistoryRecord(
-      {
-        tool: 'metadata',
-        originalName: activeImage.fileName,
-        originalSize: activeImage.originalSize,
-        outputSize: blob.size,
-        width: activeImage.width,
-        height: activeImage.height,
-        format: mime,
-        previewCanvas: c,
-        outputBlob: blob,
-      },
-      privacyMode
-    );
+      await saveHistoryRecord(
+        {
+          tool: 'metadata',
+          originalName: activeImage.fileName,
+          originalSize: activeImage.originalSize,
+          outputSize: blob.size,
+          width: activeImage.width,
+          height: activeImage.height,
+          format: mime,
+          previewCanvas: c,
+          outputBlob: blob,
+        },
+        privacyMode
+      );
+    } catch (err) {
+      setMetadataError(err instanceof Error ? err.message : 'Failed to strip EXIF metadata.');
+    } finally {
+      c.width = 0;
+      c.height = 0;
+      setIsStrippingMetadata(false);
+    }
   };
 
   const generateFaviconZip = async () => {
     if (!activeImage || isGeneratingFavicon) return;
     setIsGeneratingFavicon(true);
+    setFaviconError(null);
+    const baseCanvas = document.createElement('canvas');
     try {
       const zip = new JSZip();
       const sizes = [16, 32, 48, 180, 192, 512];
-      const baseCanvas = document.createElement('canvas');
       baseCanvas.width = 512;
       baseCanvas.height = 512;
       const bCtx = baseCanvas.getContext('2d');
-      if (!bCtx) return;
+      if (!bCtx) throw new Error('Canvas 2D context unavailable.');
       bCtx.drawImage(activeImage.imageElement, 0, 0, 512, 512);
 
       const icoBlob = await encodeCanvasToIco(baseCanvas, [16, 32, 48]);
@@ -265,20 +325,21 @@ export const OcrMetadataUtilitiesPage: React.FC<{initialTab: UtilTab}> = ({initi
 
       for (const s of sizes) {
         const c = document.createElement('canvas');
-        c.width = s;
-        c.height = s;
-        const ctx = c.getContext('2d');
-        if (!ctx) continue;
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(activeImage.imageElement, 0, 0, s, s);
-        const pngBlob = await canvasToBlob(c, 'image/png');
-        c.width = 0;
-        c.height = 0;
-        zip.file(s === 180 ? 'apple-touch-icon.png' : `favicon-${s}x${s}.png`, pngBlob);
+        try {
+          c.width = s;
+          c.height = s;
+          const ctx = c.getContext('2d');
+          if (!ctx) continue;
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(activeImage.imageElement, 0, 0, s, s);
+          const pngBlob = await canvasToBlob(c, 'image/png');
+          zip.file(s === 180 ? 'apple-touch-icon.png' : `favicon-${s}x${s}.png`, pngBlob);
+        } finally {
+          c.width = 0;
+          c.height = 0;
+        }
       }
-      baseCanvas.width = 0;
-      baseCanvas.height = 0;
 
       const zipBlob = await zip.generateAsync({type: 'blob'});
       const url = URL.createObjectURL(zipBlob);
@@ -289,18 +350,43 @@ export const OcrMetadataUtilitiesPage: React.FC<{initialTab: UtilTab}> = ({initi
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
+    } catch (err) {
+      setFaviconError(err instanceof Error ? err.message : 'Failed to generate favicon ZIP pack.');
     } finally {
+      baseCanvas.width = 0;
+      baseCanvas.height = 0;
       setIsGeneratingFavicon(false);
     }
   };
 
-  const generateBase64 = () => {
-    if (!activeImage) return;
+  const generateBase64 = async () => {
+    if (!activeImage || isEncodingBase64) return;
+    setIsEncodingBase64(true);
+    setBase64Error(null);
     const c = document.createElement('canvas');
-    c.width = activeImage.width;
-    c.height = activeImage.height;
-    c.getContext('2d')?.drawImage(activeImage.imageElement, 0, 0);
-    setBase64Output(c.toDataURL('image/png'));
+    try {
+      const scale = Math.min(1, 4096 / Math.max(activeImage.width, activeImage.height));
+      c.width = Math.max(1, Math.round(activeImage.width * scale));
+      c.height = Math.max(1, Math.round(activeImage.height * scale));
+      const ctx = c.getContext('2d');
+      if (!ctx) throw new Error('Canvas 2D context unavailable.');
+      ctx.drawImage(activeImage.imageElement, 0, 0, c.width, c.height);
+      const blob = await canvasToBlob(c, 'image/png');
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('Base64 encoding failed.'));
+        reader.readAsDataURL(blob);
+      });
+      setBase64Output(dataUrl);
+    } catch (err) {
+      setBase64Output('');
+      setBase64Error(err instanceof Error ? err.message : 'Base64 encoding failed.');
+    } finally {
+      c.width = 0;
+      c.height = 0;
+      setIsEncodingBase64(false);
+    }
   };
 
   const navTabs: Array<{id: UtilTab; label: string; route: string}> = [
@@ -419,11 +505,7 @@ export const OcrMetadataUtilitiesPage: React.FC<{initialTab: UtilTab}> = ({initi
                 <div className="flex gap-2">
                   <button
                     type="button"
-                    onClick={() => {
-                      navigator.clipboard.writeText(ocrText);
-                      setCopiedText(true);
-                      setTimeout(() => setCopiedText(false), 1800);
-                    }}
+                    onClick={() => copyToClipboard(ocrText, setCopiedText)}
                     className="inline-flex items-center gap-1 rounded border border-slate-300 px-2.5 py-1 text-xs font-medium dark:border-slate-700"
                   >
                     {copiedText ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
@@ -451,6 +533,7 @@ export const OcrMetadataUtilitiesPage: React.FC<{initialTab: UtilTab}> = ({initi
               )}
             </div>
             <textarea
+              aria-label="Extracted OCR text"
               value={ocrText}
               onChange={(e) => setOcrText(e.target.value)}
               placeholder="Click 'Extract Text from Image' to run local Tesseract OCR..."
@@ -488,12 +571,14 @@ export const OcrMetadataUtilitiesPage: React.FC<{initialTab: UtilTab}> = ({initi
 
             <button
               type="button"
+              disabled={isStrippingMetadata}
               onClick={stripExifAndDownload}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-700 py-2.5 text-xs font-semibold text-white hover:bg-blue-800 dark:bg-blue-600"
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-700 py-2.5 text-xs font-semibold text-white hover:bg-blue-800 disabled:opacity-60 dark:bg-blue-600"
             >
               <Shield className="h-4 w-4" />
-              Strip All EXIF & Download Clean Image
+              {isStrippingMetadata ? 'Stripping EXIF...' : 'Strip All EXIF & Download Clean Image'}
             </button>
+            {metadataError && <p className="text-xs text-red-600">{metadataError}</p>}
           </div>
 
           <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900 lg:col-span-7">
@@ -547,11 +632,7 @@ export const OcrMetadataUtilitiesPage: React.FC<{initialTab: UtilTab}> = ({initi
               <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Sampled Color</h2>
               <button
                 type="button"
-                onClick={() => {
-                  navigator.clipboard.writeText(rgbToHex(pickedColor.r, pickedColor.g, pickedColor.b));
-                  setCopiedHex(true);
-                  setTimeout(() => setCopiedHex(false), 1500);
-                }}
+                onClick={() => copyToClipboard(rgbToHex(pickedColor.r, pickedColor.g, pickedColor.b), setCopiedHex)}
                 className="inline-flex items-center gap-1 rounded border border-slate-300 px-2 py-1 text-xs font-medium dark:border-slate-700"
               >
                 {copiedHex ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
@@ -641,8 +722,9 @@ export const OcrMetadataUtilitiesPage: React.FC<{initialTab: UtilTab}> = ({initi
               </div>
               <button
                 type="button"
+                disabled={!barcodeValid}
                 onClick={() => {
-                  if (!barcodeSvgRef.current) return;
+                  if (!barcodeSvgRef.current || !barcodeValid) return;
                   const xml = new XMLSerializer().serializeToString(barcodeSvgRef.current);
                   const blob = new Blob([xml], {type: 'image/svg+xml'});
                   const url = URL.createObjectURL(blob);
@@ -654,7 +736,7 @@ export const OcrMetadataUtilitiesPage: React.FC<{initialTab: UtilTab}> = ({initi
                   a.remove();
                   setTimeout(() => URL.revokeObjectURL(url), 3000);
                 }}
-                className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 dark:bg-blue-600"
+                className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50 dark:bg-blue-600"
               >
                 <Download className="h-4 w-4" />
                 Download Barcode SVG
@@ -686,10 +768,16 @@ export const OcrMetadataUtilitiesPage: React.FC<{initialTab: UtilTab}> = ({initi
                   setCompareError(null);
                   try {
                     const decoded = await decodeImageFile(f);
+                    if (!isMountedRef.current) {
+                      releaseDecodedImage(decoded);
+                      return;
+                    }
                     setCompareSecondUrl(decoded.objectUrl);
                     releaseDecodedImage({...decoded, objectUrl: ''});
                   } catch (err) {
-                    setCompareError(err instanceof Error ? err.message : 'Unable to load comparison image.');
+                    if (isMountedRef.current) {
+                      setCompareError(err instanceof Error ? err.message : 'Unable to load comparison image.');
+                    }
                   }
                 }}
               />
@@ -702,18 +790,18 @@ export const OcrMetadataUtilitiesPage: React.FC<{initialTab: UtilTab}> = ({initi
             </p>
           )}
 
-          <div className="relative mx-auto max-w-3xl overflow-hidden rounded-lg border border-slate-200 dark:border-slate-700">
+          <div className="relative mx-auto flex h-[380px] max-w-3xl items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-950 sm:h-[460px]">
             <img
               src={activeImage.objectUrl}
               alt="First image"
               loading="lazy"
               decoding="async"
-              className="block max-h-[460px] w-full object-contain"
+              className="h-full w-full object-contain"
             />
             {compareSecondUrl && (
               <>
                 <div
-                  className="absolute inset-0 overflow-hidden"
+                  className="absolute inset-0 flex items-center justify-center overflow-hidden"
                   style={{clipPath: `inset(0 ${100 - comparePos}% 0 0)`}}
                 >
                   <img
@@ -721,7 +809,7 @@ export const OcrMetadataUtilitiesPage: React.FC<{initialTab: UtilTab}> = ({initi
                     alt="Second image"
                     loading="lazy"
                     decoding="async"
-                    className="block max-h-[460px] w-full object-contain"
+                    className="h-full w-full object-contain"
                   />
                 </div>
                 <div
@@ -766,11 +854,7 @@ export const OcrMetadataUtilitiesPage: React.FC<{initialTab: UtilTab}> = ({initi
               {base64Output && (
                 <button
                   type="button"
-                  onClick={() => {
-                    navigator.clipboard.writeText(base64Output);
-                    setCopiedBase64(true);
-                    setTimeout(() => setCopiedBase64(false), 1800);
-                  }}
+                  onClick={() => copyToClipboard(base64Output, setCopiedBase64)}
                   className="inline-flex items-center gap-1 rounded border border-slate-300 px-2.5 py-1 text-xs font-medium dark:border-slate-700"
                 >
                   {copiedBase64 ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
@@ -781,16 +865,19 @@ export const OcrMetadataUtilitiesPage: React.FC<{initialTab: UtilTab}> = ({initi
             {activeImage ? (
               <button
                 type="button"
+                disabled={isEncodingBase64}
                 onClick={generateBase64}
-                className="rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white dark:bg-blue-600"
+                className="rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white disabled:opacity-60 dark:bg-blue-600"
               >
-                Encode Active Image to Base64
+                {isEncodingBase64 ? 'Encoding Base64...' : 'Encode Active Image to Base64'}
               </button>
             ) : (
               <p className="text-xs text-slate-500">Upload an image on the Home or Editor page first.</p>
             )}
+            {base64Error && <p className="text-xs text-red-600">{base64Error}</p>}
             <textarea
               readOnly
+              aria-label="Generated Base64 data URI output"
               value={base64Output}
               placeholder="Base64 Data URI will appear here..."
               className="h-48 w-full rounded-lg border border-slate-300 bg-slate-50 p-3 font-mono-tabular text-xs dark:border-slate-700 dark:bg-slate-950"
@@ -800,29 +887,36 @@ export const OcrMetadataUtilitiesPage: React.FC<{initialTab: UtilTab}> = ({initi
           <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
             <h2 className="text-base font-semibold text-slate-900 dark:text-white">Base64 to Image Preview</h2>
             <textarea
+              aria-label="Paste Base64 data URI to preview"
               value={base64Input}
               onChange={(e) => setBase64Input(e.target.value)}
               placeholder="Paste data:image/...;base64,... string"
               className="h-32 w-full rounded-lg border border-slate-300 bg-slate-50 p-3 font-mono-tabular text-xs dark:border-slate-700 dark:bg-slate-950"
             />
-            {base64Input.trim().startsWith('data:image/') && (
-              <div className="space-y-2">
-                <LazyImage
-                  src={base64Input.trim()}
-                  alt="Decoded Base64 preview"
-                  wrapperClassName="h-40 w-full rounded border border-slate-200"
-                  className="h-full w-full object-contain"
-                />
-                <a
-                  href={base64Input.trim()}
-                  download="decoded-base64.png"
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white dark:bg-blue-600"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  Download Decoded Image
-                </a>
-              </div>
-            )}
+            {base64Input.trim().startsWith('data:image/') && (() => {
+              const trimmed = base64Input.trim();
+              const subtypeMatch = /^data:image\/([a-z0-9+.-]+)/i.exec(trimmed);
+              const rawSub = subtypeMatch?.[1]?.toLowerCase() || 'png';
+              const ext = rawSub === 'jpeg' ? 'jpg' : rawSub.startsWith('svg') ? 'svg' : rawSub;
+              return (
+                <div className="space-y-2">
+                  <LazyImage
+                    src={trimmed}
+                    alt="Decoded Base64 preview"
+                    wrapperClassName="h-40 w-full rounded border border-slate-200"
+                    className="h-full w-full object-contain"
+                  />
+                  <a
+                    href={trimmed}
+                    download={`decoded-base64.${ext}`}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white dark:bg-blue-600"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    Download Decoded Image
+                  </a>
+                </div>
+              );
+            })()}
           </div>
         </div>
       )}
@@ -847,6 +941,7 @@ export const OcrMetadataUtilitiesPage: React.FC<{initialTab: UtilTab}> = ({initi
               {isGeneratingFavicon ? 'Packaging ZIP...' : 'Download Favicon Pack ZIP'}
             </button>
           </div>
+          {faviconError && <p className="mt-3 text-xs text-red-600">{faviconError}</p>}
         </div>
       )}
     </div>

@@ -88,13 +88,18 @@ export async function saveHistoryRecord(
     let thumbnailDataUrl: string | undefined;
     if (params.previewCanvas) {
       const thumb = document.createElement('canvas');
-      const scale = Math.min(1, 200 / Math.max(params.previewCanvas.width, params.previewCanvas.height));
-      thumb.width = Math.max(1, Math.round(params.previewCanvas.width * scale));
-      thumb.height = Math.max(1, Math.round(params.previewCanvas.height * scale));
-      const ctx = thumb.getContext('2d');
-      if (ctx) {
-        ctx.drawImage(params.previewCanvas, 0, 0, thumb.width, thumb.height);
-        thumbnailDataUrl = thumb.toDataURL('image/jpeg', 0.72);
+      try {
+        const scale = Math.min(1, 200 / Math.max(params.previewCanvas.width, params.previewCanvas.height));
+        thumb.width = Math.max(1, Math.round(params.previewCanvas.width * scale));
+        thumb.height = Math.max(1, Math.round(params.previewCanvas.height * scale));
+        const ctx = thumb.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(params.previewCanvas, 0, 0, thumb.width, thumb.height);
+          thumbnailDataUrl = thumb.toDataURL('image/jpeg', 0.72);
+        }
+      } finally {
+        thumb.width = 0;
+        thumb.height = 0;
       }
     }
 

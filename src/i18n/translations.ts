@@ -22,7 +22,6 @@ export const TRANSLATIONS: Record<
       dropSub: string;
       formatsLine: string;
       pasteHint: string;
-      cameraBtn: string;
       trySample: string;
     };
     utility: {
@@ -109,7 +108,6 @@ export const TRANSLATIONS: Record<
       dropSub: 'JPG, PNG, WebP, AVIF, PDF · Paste with Ctrl+V',
       formatsLine: 'JPG · PNG · WebP · AVIF',
       pasteHint: 'Ctrl+V ready',
-      cameraBtn: 'Camera',
       trySample: 'Try sample',
     },
     utility: {
@@ -195,7 +193,6 @@ export const TRANSLATIONS: Record<
       dropSub: 'JPG, PNG, WebP, AVIF · Ctrl+V পেস্ট',
       formatsLine: 'JPG · PNG · WebP · AVIF',
       pasteHint: 'Ctrl+V সচল',
-      cameraBtn: 'ক্যামেরা',
       trySample: 'নমুনা ছবি',
     },
     utility: {

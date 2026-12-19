@@ -4,7 +4,7 @@ import {SEO_PAGES} from '../src/data/seoPages.js';
 
 const DIST = path.resolve('dist');
 const SITE = 'https://bgpic.vercel.app';
-const OG_IMAGE = `${SITE}/icon.svg`;
+const OG_IMAGE = `${SITE}/pwa-512x512.png`;
 
 const pages = [
   {path:'/',links:[['All image tools','/tools'],['Background remover','/tools/background-remover'],['Image compressor','/tools/image-compressor'],['Image resizer','/tools/image-resizer'],['Photo editor','/tools/photo-editor']]},
@@ -24,12 +24,12 @@ const pages = [
   {path:'/tools/image-to-text',steps:['Upload a clear image containing readable text.','Run OCR and wait for recognition.','Review and correct the extracted text.'],faqs:[['Can OCR read text from screenshots?','Yes. OCR can recognize readable text in supported screenshots and image files.']]},
   {path:'/tools/image-metadata-viewer',steps:['Select a photo.','Review the metadata fields.','Use the clean export option when available.'],faqs:[['Can image metadata reveal location?','Some photos contain GPS coordinates. Review metadata before sharing.']]},
   {path:'/tools/image-color-tools',steps:['Open the relevant utility.','Enter a color, text or data value.','Generate and copy or download the result.'],faqs:[['Are QR and barcode tools included?','Yes. The utilities section includes QR and barcode-related helpers.']]},
-  {path:'/history',noindex:true},
+  {path:'/history',noindex:true,canonical:false},
   {path:'/about',links:[['Explore tools','/tools'],['Privacy policy','/privacy'],['Contact','/contact']]},
   {path:'/privacy',links:[['About','/about'],['Terms of use','/terms'],['Contact','/contact'],['How Google uses information from partner sites','https://policies.google.com/technologies/partner-sites'],['Google Ads Settings','https://adssettings.google.com/'],['About Ads choices','https://www.aboutads.info/choices/']]},
   {path:'/terms',links:[['Privacy policy','/privacy'],['Contact','/contact']]},
   {path:'/faq',links:[['Image compressor','/tools/image-compressor'],['Image resizer','/tools/image-resizer'],['All tools','/tools']]},
-  {path:'/contact',links:[['FAQ','/faq'],['About','/about'],['Privacy policy','/privacy'],['GitHub issue tracker','https://github.com/Suhan-Ahmad226/PixelStudio/issues']]}
+  {path:'/contact',links:[['Email support (suhanahmad226@gmail.com)','mailto:suhanahmad226@gmail.com'],['FAQ','/faq'],['About','/about'],['Privacy policy','/privacy'],['GitHub issue tracker','https://github.com/Suhan-Ahmad226/PixelStudio/issues']]}
 ];
 
 // Shared canonical source for route titles, descriptions, H1s and introductions.
@@ -142,9 +142,9 @@ const GUIDE_SECTIONS = {
     {heading:'How long is editing history stored?', text:'Recent history may remain in browser storage for up to 24 hours and up to 20 records. Enable Private Mode to stop new history records from being saved.'},
   ],
   '/contact': [
-    {heading:'Support email (placeholder) & feedback instructions', text:'Replace the placeholder support address (support@example.com) with a real monitored domain inbox before applying for AdSense. When requesting help, describe the tool used, browser version, file format and exact error message.'},
+    {heading:'Direct email support & feedback', text:'For support requests, privacy inquiries, or feedback, email suhanahmad226@gmail.com. When requesting help, describe the tool used, browser version, file format, and exact error message.'},
     {heading:'Prepare a useful issue report', bullets:['Name the tool and browser you used.','List the steps that reproduce the issue and include the exact error message.','Mention the file type and approximate size. Do not attach private images, confidential documents, passwords or access tokens.']},
-    {heading:'Public issue tracker', text:'Bug reports and feature requests can be submitted through the GitHub issue tracker: https://github.com/Suhan-Ahmad226/PixelStudio/issues.'},
+    {heading:'Public issue tracker', text:'Bug reports and feature requests can also be submitted through the GitHub issue tracker: https://github.com/Suhan-Ahmad226/PixelStudio/issues.'},
   ],
 };
 
@@ -222,7 +222,9 @@ function buildHtml(template, page) {
     html = html
       .replace(/<meta[^>]*name=["']google-adsense-account["'][^>]*>\s*/gi, '')
       .replace(/<script[^>]*id=["']google-adsense-script["'][^>]*><\/script>\s*/gi, '')
-      .replace(/<script[^>]*pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js[^>]*><\/script>\s*/gi, '');
+      .replace(/<script[^>]*pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js[^>]*><\/script>\s*/gi, '')
+      .replace(/<!--\s*Google Tag Manager[\s\S]*?<script[^>]*googletagmanager\.com\/gtm\.js[^>]*><\/script>\s*/gi, '')
+      .replace(/<script[^>]*googletagmanager\.com\/gtm\.js[^>]*><\/script>\s*/gi, '');
   }
   const canonicalTag = canonical ? `<link rel="canonical" href="${escapeHtml(canonical)}" />` : '';
   if (canonical) {

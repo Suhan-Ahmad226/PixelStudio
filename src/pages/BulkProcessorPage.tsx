@@ -6,6 +6,8 @@ import {decodeImageFile, releaseDecodedImage} from '../engine/imageDecoder';
 import {encodeCanvasByFormat, getExtensionForFormat} from '../engine/encoders';
 import {MAX_FILE_BYTES, sanitizeFilename, stripExtension} from '../engine/fileValidation';
 import {OutputFormat} from '../types/studio';
+import {NumericInput} from '../components/NumericInput';
+import {AdUnit} from '../components/ads/AdUnit';
 
 const MAX_BULK_FILES = 50;
 const MAX_BULK_INPUT_BYTES = 100 * 1024 * 1024;
@@ -34,17 +36,24 @@ export const BulkProcessorPage: React.FC = () => {
 
   const [isRunning, setIsRunning] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
+  const [isZipping, setIsZipping] = useState(false);
   const [queueMessage, setQueueMessage] = useState<string | null>(null);
   const pausedRef = useRef(false);
   const cancelledRef = useRef(false);
+  const isMountedRef = useRef(true);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    isMountedRef.current = true;
     const win = window as unknown as {__pixelStudioPendingBulk?: File[]};
     if (win.__pixelStudioPendingBulk?.length) {
       addFiles(win.__pixelStudioPendingBulk);
       delete win.__pixelStudioPendingBulk;
     }
+    return () => {
+      isMountedRef.current = false;
+      cancelledRef.current = true;
+    };
   }, []);
 
   const addFiles = (files: FileList | File[]) => {
@@ -148,7 +157,13 @@ export const BulkProcessorPage: React.FC = () => {
 
             let blob: Blob;
             if (typeof targetKB === 'number' && targetKB > 0) {
-              const comp = await compressByMode(canvas, format, 'target-size', quality, targetKB);
+              const comp = await compressByMode(
+                canvas,
+                format,
+                'target-size',
+                quality,
+                Math.max(10, targetKB)
+              );
               blob = comp.blob;
             } else {
               blob = await encodeCanvasByFormat(canvas, format, quality);
@@ -161,6 +176,7 @@ export const BulkProcessorPage: React.FC = () => {
             const ext = getExtensionForFormat(format);
             const base = sanitizeFilename(`${renamePrefix}${stripExtension(item.file.name)}`);
 
+            if (!isMountedRef.current) return;
             setItems((prev) =>
               prev.map((x) =>
                 x.id === item.id
@@ -183,6 +199,7 @@ export const BulkProcessorPage: React.FC = () => {
           releaseDecodedImage(decoded);
         }
       } catch (err) {
+        if (!isMountedRef.current) return;
         setItems((prev) =>
           prev.map((x) =>
             x.id === item.id
@@ -194,39 +211,49 @@ export const BulkProcessorPage: React.FC = () => {
       await new Promise((r) => requestAnimationFrame(() => r(undefined)));
     }
 
-    setIsRunning(false);
+    if (isMountedRef.current) {
+      setIsRunning(false);
+    }
   };
 
   const downloadZip = async () => {
     const completed = items.filter((i) => i.status === 'done' && i.outputBlob);
-    if (completed.length === 0) return;
-    const zip = new JSZip();
-    const usedNames = new Set<string>();
-    completed.forEach((item, idx) => {
-      if (item.outputBlob) {
-        const rawName = item.outputName || `image-${idx + 1}.jpg`;
-        let uniqueName = rawName;
-        if (usedNames.has(uniqueName)) {
-          const dot = rawName.lastIndexOf('.');
-          const stem = dot > 0 ? rawName.slice(0, dot) : rawName;
-          const ext = dot > 0 ? rawName.slice(dot) : '';
-          let counter = 2;
-          while (usedNames.has(`${stem}-${counter}${ext}`)) counter++;
-          uniqueName = `${stem}-${counter}${ext}`;
+    if (completed.length === 0 || isZipping) return;
+    setIsZipping(true);
+    setQueueMessage(null);
+    try {
+      const zip = new JSZip();
+      const usedNames = new Set<string>();
+      completed.forEach((item, idx) => {
+        if (item.outputBlob) {
+          const rawName = item.outputName || `image-${idx + 1}.jpg`;
+          let uniqueName = rawName;
+          if (usedNames.has(uniqueName)) {
+            const dot = rawName.lastIndexOf('.');
+            const stem = dot > 0 ? rawName.slice(0, dot) : rawName;
+            const ext = dot > 0 ? rawName.slice(dot) : '';
+            let counter = 2;
+            while (usedNames.has(`${stem}-${counter}${ext}`)) counter++;
+            uniqueName = `${stem}-${counter}${ext}`;
+          }
+          usedNames.add(uniqueName);
+          zip.file(uniqueName, item.outputBlob);
         }
-        usedNames.add(uniqueName);
-        zip.file(uniqueName, item.outputBlob);
-      }
-    });
-    const zipBlob = await zip.generateAsync({type: 'blob'});
-    const url = URL.createObjectURL(zipBlob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `bgpic-batch-${completed.length}.zip`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 4000);
+      });
+      const zipBlob = await zip.generateAsync({type: 'blob'});
+      const url = URL.createObjectURL(zipBlob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `bgpic-batch-${completed.length}.zip`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    } catch (err) {
+      setQueueMessage(err instanceof Error ? err.message : 'Failed to create ZIP archive.');
+    } finally {
+      setIsZipping(false);
+    }
   };
 
   const completedCount = items.filter((i) => i.status === 'done').length;
@@ -308,12 +335,14 @@ export const BulkProcessorPage: React.FC = () => {
 
           <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Optional Target Size (KB per image)
-            <input
-              type="number"
+            <NumericInput
               min={10}
+              max={20000}
+              integer
+              allowEmpty
               placeholder="Leave blank for quality mode"
               value={targetKB}
-              onChange={(e) => setTargetKB(e.target.value ? Math.max(10, Number(e.target.value)) : '')}
+              onChange={(next) => setTargetKB(next === null ? '' : next)}
               className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono-tabular text-xs dark:border-slate-700 dark:bg-slate-800"
             />
           </label>
@@ -329,12 +358,16 @@ export const BulkProcessorPage: React.FC = () => {
               Limit Max Width (px)
             </label>
             {enableResize && (
-              <input
-                type="number"
+              <NumericInput
                 min={64}
                 max={8000}
+                integer
+                fallback={1920}
+                aria-label="Limit max width in pixels"
                 value={maxWidth}
-                onChange={(e) => setMaxWidth(Math.max(64, Number(e.target.value) || 1920))}
+                onChange={(next) => {
+                  if (next !== null) setMaxWidth(next);
+                }}
                 className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono-tabular text-xs dark:border-slate-700 dark:bg-slate-800"
               />
             )}
@@ -403,11 +436,12 @@ export const BulkProcessorPage: React.FC = () => {
           {completedCount > 0 && (
             <button
               type="button"
+              disabled={isZipping}
               onClick={downloadZip}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-700 py-2.5 text-xs font-semibold text-white hover:bg-emerald-800"
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-700 py-2.5 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-60"
             >
               <Download className="h-4 w-4" />
-              Download All as ZIP ({completedCount})
+              {isZipping ? 'Creating ZIP archive...' : `Download All as ZIP (${completedCount})`}
             </button>
           )}
         </div>
@@ -553,6 +587,8 @@ export const BulkProcessorPage: React.FC = () => {
           )}
         </div>
       </div>
+
+      <AdUnit slotKey="tool" minHeight={100} className="mt-8" />
     </div>
   );
 };

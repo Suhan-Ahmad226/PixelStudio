@@ -1,5 +1,5 @@
 import React, {useCallback, useEffect, useRef, useState} from 'react';
-import {Camera, Loader2, Upload} from 'lucide-react';
+import {Loader2, Upload} from 'lucide-react';
 import {SAMPLE_IMAGES} from '../data/presets';
 import {useStudio} from '../context/StudioContext';
 import {preloadBackgroundRemovalEngine} from '../engine/backgroundEngine';
@@ -21,16 +21,14 @@ export const UploadDropzone: React.FC<UploadDropzoneProps> = ({
   const {t, language, setActiveImageFile, loadSampleImage, navigate, isDecoding} = useStudio();
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const cameraInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (
       initialTab === 'background' ||
       targetRoute === '/tools/background-remover' ||
-      targetRoute === '/tools/background-changer' ||
-      targetRoute === '/tools/passport-photo-maker'
+      targetRoute === '/tools/background-changer'
     ) {
-      preloadBackgroundRemovalEngine('fast');
+      preloadBackgroundRemovalEngine('fast', false);
     }
   }, [initialTab, targetRoute]);
 
@@ -109,17 +107,6 @@ export const UploadDropzone: React.FC<UploadDropzoneProps> = ({
             e.target.value = '';
           }}
         />
-        <input
-          ref={cameraInputRef}
-          type="file"
-          accept="image/*"
-          capture="environment"
-          className="hidden"
-          onChange={(e) => {
-            if (e.target.files?.length) handleFiles(e.target.files);
-            e.target.value = '';
-          }}
-        />
 
         <div className="flex flex-col items-center text-center">
           <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-blue-700 shadow-xs transition-transform group-hover:scale-105 dark:border-slate-700 dark:bg-slate-800 dark:text-blue-400">
@@ -146,15 +133,6 @@ export const UploadDropzone: React.FC<UploadDropzoneProps> = ({
             >
               <Upload className="h-4 w-4" />
               {t.hero.uploadCta}
-            </button>
-            <button
-              type="button"
-              disabled={isDecoding}
-              onClick={() => cameraInputRef.current?.click()}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs sm:text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60 whitespace-nowrap shrink-0 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-            >
-              <Camera className="h-4 w-4" />
-              {t.hero.cameraBtn}
             </button>
           </div>
         </div>

@@ -150,7 +150,15 @@ function applyPixelToneAdjustments(ctx: CanvasRenderingContext2D, width: number,
   const d = imageData.data;
   const temp = adj.temperature * 0.65;
   const tint = adj.tint * 0.5;
-  const invGamma = 1 / Math.max(0.25, adj.gamma);
+  const applyGamma = Math.abs(adj.gamma - 1) > 0.01;
+  let gammaLut: Uint8ClampedArray | null = null;
+  if (applyGamma) {
+    const invGamma = 1 / Math.max(0.25, adj.gamma);
+    gammaLut = new Uint8ClampedArray(256);
+    for (let v = 0; v < 256; v++) {
+      gammaLut[v] = Math.round(Math.pow(v / 255, invGamma) * 255);
+    }
+  }
 
   for (let i = 0; i < d.length; i += 4) {
     if (d[i + 3] === 0) continue;
@@ -166,31 +174,37 @@ function applyPixelToneAdjustments(ctx: CanvasRenderingContext2D, width: number,
       g -= tint;
     }
 
-    const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-    if (adj.shadows !== 0 && lum < 0.45) {
-      const weight = (0.45 - lum) / 0.45;
-      const delta = adj.shadows * 0.7 * weight;
-      r += delta;
-      g += delta;
-      b += delta;
-    }
-    if (adj.highlights !== 0 && lum > 0.55) {
-      const weight = (lum - 0.55) / 0.45;
-      const delta = adj.highlights * 0.7 * weight;
-      r += delta;
-      g += delta;
-      b += delta;
-    }
-
-    if (Math.abs(adj.gamma - 1) > 0.01) {
-      r = Math.pow(Math.min(255, Math.max(0, r)) / 255, invGamma) * 255;
-      g = Math.pow(Math.min(255, Math.max(0, g)) / 255, invGamma) * 255;
-      b = Math.pow(Math.min(255, Math.max(0, b)) / 255, invGamma) * 255;
+    if (adj.shadows !== 0 || adj.highlights !== 0) {
+      const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+      if (adj.shadows !== 0 && lum < 0.45) {
+        const weight = (0.45 - lum) / 0.45;
+        const delta = adj.shadows * 0.7 * weight;
+        r += delta;
+        g += delta;
+        b += delta;
+      }
+      if (adj.highlights !== 0 && lum > 0.55) {
+        const weight = (lum - 0.55) / 0.45;
+        const delta = adj.highlights * 0.7 * weight;
+        r += delta;
+        g += delta;
+        b += delta;
+      }
     }
 
-    d[i] = Math.min(255, Math.max(0, r));
-    d[i + 1] = Math.min(255, Math.max(0, g));
-    d[i + 2] = Math.min(255, Math.max(0, b));
+    let rc = r < 0 ? 0 : r > 255 ? 255 : Math.round(r);
+    let gc = g < 0 ? 0 : g > 255 ? 255 : Math.round(g);
+    let bc = b < 0 ? 0 : b > 255 ? 255 : Math.round(b);
+
+    if (gammaLut) {
+      rc = gammaLut[rc];
+      gc = gammaLut[gc];
+      bc = gammaLut[bc];
+    }
+
+    d[i] = rc;
+    d[i + 1] = gc;
+    d[i + 2] = bc;
   }
 
   ctx.putImageData(imageData, 0, 0);
@@ -253,24 +267,33 @@ function applyMaskEdgeCleanup(
 ) {
   if (!decontaminate && edgeChoke === 0) return;
 
-  const imgData = ctx.getImageData(0, 0, w, h);
+  let imgData: ImageData;
+  try {
+    imgData = ctx.getImageData(0, 0, w, h);
+  } catch {
+    // Low-memory fallback: keep cleanly feathered composite without edge pixel pass.
+    return;
+  }
+
   const d = imgData.data;
+  const total = w * h;
   const resScale = Math.max(0.5, Math.max(w, h) / 960);
 
-  // Optional 1-pass alpha choke (shrink when > 0, expand when < 0), scaled consistently across preview & full export
+  // Optional 1-pass alpha choke (shrink when > 0, expand when < 0)
   if (edgeChoke !== 0) {
     const radius = Math.min(12, Math.max(1, Math.round(Math.abs(edgeChoke) * resScale)));
-    const alphaCopy = new Uint8Array(w * h);
-    for (let i = 0; i < w * h; i++) alphaCopy[i] = d[i * 4 + 3];
+    const alphaCopy = new Uint8Array(total);
+    for (let i = 0; i < total; i++) alphaCopy[i] = d[i * 4 + 3];
     const shrink = edgeChoke > 0;
     for (let y = 0; y < h; y++) {
+      const row = y * w;
+      const yMin = Math.max(0, y - radius);
+      const yMax = Math.min(h - 1, y + radius);
       for (let x = 0; x < w; x++) {
-        const idx = y * w + x;
+        const idx = row + x;
         const a = alphaCopy[idx];
         if ((shrink && a === 0) || (!shrink && a === 255)) continue;
         let target = a;
-        const yMin = Math.max(0, y - radius);
-        const yMax = Math.min(h - 1, y + radius);
         const xMin = Math.max(0, x - radius);
         const xMax = Math.min(w - 1, x + radius);
         for (let ny = yMin; ny <= yMax; ny++) {
@@ -278,7 +301,7 @@ function applyMaskEdgeCleanup(
           if (shrink ? nA < target : nA > target) target = nA;
         }
         for (let nx = xMin; nx <= xMax; nx++) {
-          const nA = alphaCopy[y * w + nx];
+          const nA = alphaCopy[row + nx];
           if (shrink ? nA < target : nA > target) target = nA;
         }
         d[idx * 4 + 3] = shrink ? Math.round(a * 0.35 + target * 0.65) : Math.round(a * 0.4 + target * 0.6);
@@ -286,22 +309,16 @@ function applyMaskEdgeCleanup(
     }
   }
 
-  // Color spill decontamination on semi-transparent boundary pixels (all the way to image borders)
+  // Color spill decontamination on semi-transparent boundary pixels only
   if (decontaminate) {
     const step = Math.max(2, Math.round(2 * resScale));
-    const dirs = [
-      [-step, 0],
-      [step, 0],
-      [0, -step],
-      [0, step],
-      [-step * 2, -step * 2],
-      [step * 2, -step * 2],
-      [-step * 2, step * 2],
-      [step * 2, step * 2],
-    ];
+    const step2 = step * 2;
+    const offsetsX = [-step, step, 0, 0, -step2, step2, -step2, step2];
+    const offsetsY = [0, 0, -step, step, -step2, -step2, step2, step2];
     for (let y = 0; y < h; y++) {
+      const row = y * w;
       for (let x = 0; x < w; x++) {
-        const p = (y * w + x) * 4;
+        const p = (row + x) * 4;
         const a = d[p + 3];
         if (a <= 10 || a >= 236) continue;
 
@@ -310,9 +327,9 @@ function applyMaskEdgeCleanup(
         let sumB = 0;
         let count = 0;
 
-        for (let k = 0; k < dirs.length; k++) {
-          const nx = Math.max(0, Math.min(w - 1, x + dirs[k][0]));
-          const ny = Math.max(0, Math.min(h - 1, y + dirs[k][1]));
+        for (let k = 0; k < 8; k++) {
+          const nx = Math.max(0, Math.min(w - 1, x + offsetsX[k]));
+          const ny = Math.max(0, Math.min(h - 1, y + offsetsY[k]));
           const np = (ny * w + nx) * 4;
           if (d[np + 3] >= 235) {
             sumR += d[np];
@@ -327,9 +344,10 @@ function applyMaskEdgeCleanup(
           const fgG = sumG / count;
           const fgB = sumB / count;
           const weight = Math.min(0.88, ((240 - a) / 230) * 0.9);
-          d[p] = Math.round(d[p] * (1 - weight) + fgR * weight);
-          d[p + 1] = Math.round(d[p + 1] * (1 - weight) + fgG * weight);
-          d[p + 2] = Math.round(d[p + 2] * (1 - weight) + fgB * weight);
+          const inv = 1 - weight;
+          d[p] = Math.round(d[p] * inv + fgR * weight);
+          d[p + 1] = Math.round(d[p + 1] * inv + fgG * weight);
+          d[p + 2] = Math.round(d[p + 2] * inv + fgB * weight);
         }
       }
     }
@@ -346,7 +364,8 @@ export function buildMaskedForegroundCanvas(
   edgeChoke = 0,
   decontaminate = true
 ): HTMLCanvasElement {
-  const scale = maxDim ? Math.min(1, maxDim / Math.max(doc.width, doc.height)) : 1;
+  const effectiveMaxDim = maxDim ?? 4096;
+  const scale = Math.min(1, effectiveMaxDim / Math.max(doc.width, doc.height));
   const w = Math.max(1, Math.round(doc.width * scale));
   const h = Math.max(1, Math.round(doc.height * scale));
   const masked = document.createElement('canvas');
@@ -465,29 +484,40 @@ export async function renderEditedCanvas(
   let foregroundSource: CanvasImageSource = doc.imageElement;
   let fgSrcW = doc.width;
   let fgSrcH = doc.height;
+  let tempBuiltMaskCanvas: HTMLCanvasElement | null = null;
   if (state.background.hasMask) {
     if (maskedSourceCanvas) {
       foregroundSource = maskedSourceCanvas;
       fgSrcW = maskedSourceCanvas.width;
       fgSrcH = maskedSourceCanvas.height;
     } else if (maskCanvas) {
-      const built = buildMaskedForegroundCanvas(
+      const maxDocDim = Math.max(doc.width, doc.height);
+      const exportMaskMaxDim =
+        Math.max(outW, outH) <= 2400
+          ? Math.min(maxDocDim, Math.max(outW, outH, 1600))
+          : Math.min(maxDocDim, 4096);
+      tempBuiltMaskCanvas = buildMaskedForegroundCanvas(
         doc,
         maskCanvas,
         state.background.edgeFeather,
-        undefined,
+        exportMaskMaxDim,
         state.background.edgeChoke,
         state.background.decontaminate
       );
-      foregroundSource = built;
-      fgSrcW = built.width;
-      fgSrcH = built.height;
+      foregroundSource = tempBuiltMaskCanvas;
+      fgSrcW = tempBuiltMaskCanvas.width;
+      fgSrcH = tempBuiltMaskCanvas.height;
     }
   }
 
   fgCtx.filter = buildFilterString(state.adjustments, state.filter);
   drawSource(fgCtx, foregroundSource, outW, outH, fgSrcW, fgSrcH);
   fgCtx.filter = 'none';
+  if (tempBuiltMaskCanvas) {
+    tempBuiltMaskCanvas.width = 0;
+    tempBuiltMaskCanvas.height = 0;
+    tempBuiltMaskCanvas = null;
+  }
 
   // Pixel tone & enhancement passes on foreground
   applyPixelToneAdjustments(fgCtx, outW, outH, state.adjustments);
@@ -576,6 +606,8 @@ export async function renderEditedCanvas(
     ctx.drawImage(fgCanvas, 0, 0, outW, outH);
   }
   ctx.restore();
+  fgCanvas.width = 0;
+  fgCanvas.height = 0;
 
   // Vignette
   if (state.adjustments.vignette > 0) {

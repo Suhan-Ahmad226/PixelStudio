@@ -1,6 +1,7 @@
 import React, {useState} from 'react';
 import {Menu, X} from 'lucide-react';
 import {useStudio} from '../context/StudioContext';
+import {prefetchRoute} from '../utils/routePrefetch';
 
 export const Navbar: React.FC = () => {
   const {t, route, navigate} = useStudio();
@@ -42,6 +43,8 @@ export const Navbar: React.FC = () => {
               <a
                 key={item.path}
                 href={item.path}
+                onMouseEnter={() => prefetchRoute(item.path)}
+                onFocus={() => prefetchRoute(item.path)}
                 onClick={(e) => {
                   e.preventDefault();
                   handleNav(item.path);
@@ -62,6 +65,8 @@ export const Navbar: React.FC = () => {
         <div className="flex items-center gap-3 shrink-0">
           <a
             href="/tools/photo-editor"
+            onMouseEnter={() => prefetchRoute('/tools/photo-editor')}
+            onFocus={() => prefetchRoute('/tools/photo-editor')}
             onClick={(e) => {
               e.preventDefault();
               handleNav('/tools/photo-editor');

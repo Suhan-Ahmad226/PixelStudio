@@ -40,7 +40,7 @@ const redirectSources = redirects.map((item) => item.source);
 const redirectTargets = redirects.map((item) => item.destination);
 
 if (new Set(appRoutes).size !== appRoutes.length) failures.push('App.tsx contains duplicate route cases.');
-if (new Set(metaRoutes).size !== metaRoutes.length) failures.push('StudioContext contains duplicate route metadata.');
+if (new Set(metaRoutes).size !== metaRoutes.length) failures.push('src/data/seoPages.js contains duplicate route metadata.');
 if (new Set(prerenderRoutes).size !== prerenderRoutes.length) failures.push('Prerender configuration contains duplicate routes.');
 
 compareSets('Route metadata', appRoutes, metaRoutes);

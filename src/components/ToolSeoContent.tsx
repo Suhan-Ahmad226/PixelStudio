@@ -203,7 +203,7 @@ const GUIDE_DETAILS: Record<string, {bestFor: string; prepare: string[]; tips: s
     bestFor: 'Exporting PDF pages as image files for previews, presentations, sharing or further image editing.',
     prepare: ['Use a PDF you have permission to process.', 'Decide which pages and output format you need.'],
     tips: ['Choose an output resolution that balances clarity and file size.', 'Check small text and diagrams after conversion.', 'Convert only the pages you need to reduce processing time.'],
-    limits: ['The workflow supports up to 30 pages and PDF files up to 50MB. Output size depends on page count and selected resolution.', 'Text in the resulting JPG or PNG is no longer directly selectable as PDF text.'],
+    limits: ['The workflow supports up to 30 pages, PDF files up to 50MB, and up to 100MB extracted output. Output size depends on page count and selected resolution.', 'Text in the resulting JPG or PNG is no longer directly selectable as PDF text.'],
   },
   '/tools/image-to-text': {
     bestFor: 'Extracting editable text from readable screenshots, photographs, receipts and scanned pages.',
@@ -290,7 +290,7 @@ export const ToolSeoContent: React.FC<ToolSeoContentProps> = ({route}) => {
           <p className="mt-5 text-xs leading-5 text-slate-500 dark:text-slate-400">General image validation limits are 50MB per file, 12,000 pixels per dimension and 32 megapixels total. Individual tools can have stricter limits. Always review the current on-screen limits before processing.</p>
         </section>
 
-        <AdUnit slotKey="tool" minHeight={100} />
+        <AdUnit slotKey="content" minHeight={100} />
 
         <nav className="mt-6 flex flex-wrap gap-x-4 gap-y-2 border-t border-slate-200 pt-4 text-sm dark:border-slate-800" aria-label="Related image tools">
           {content.related.map((link) => (

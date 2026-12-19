@@ -4,6 +4,7 @@ import {PASSPORT_PRESETS} from '../data/presets';
 import {useStudio} from '../context/StudioContext';
 import {
   BgQualityMode,
+  VisionAnalysisResult,
   preloadBackgroundRemovalEngine,
   runLocalAiBackgroundRemoval,
 } from '../engine/backgroundEngine';
@@ -11,7 +12,9 @@ import {encodeCanvasByFormat} from '../engine/encoders';
 import {saveHistoryRecord} from '../engine/historyDb';
 import {buildMaskedForegroundCanvas} from '../engine/imageRenderer';
 import {MagicBgRemovalOverlay} from '../components/LoadingPrimitives';
+import {NumericInput} from '../components/NumericInput';
 import {UploadDropzone} from '../components/UploadDropzone';
+import {AdUnit} from '../components/ads/AdUnit';
 
 export const PassportMakerPage: React.FC = () => {
   const {activeImage, clearActiveImage, language, privacyMode} = useStudio();
@@ -28,11 +31,13 @@ export const PassportMakerPage: React.FC = () => {
   const [showGuides, setShowGuides] = useState(true);
 
   const [bgQuality, setBgQuality] = useState<BgQualityMode>('fast');
+  const [visionAnalysis, setVisionAnalysis] = useState<VisionAnalysisResult | null>(null);
   const [bgProgress, setBgProgress] = useState<{stage: string; progress: number} | null>(null);
   const [bgError, setBgError] = useState<string | null>(null);
   const maskCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const maskedSourceRef = useRef<HTMLCanvasElement | null>(null);
   const [hasMask, setHasMask] = useState(false);
+  const [isDownloading, setIsDownloading] = useState(false);
 
   const singleCanvasRef = useRef<HTMLCanvasElement>(null);
   const sheetCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -57,6 +62,7 @@ export const PassportMakerPage: React.FC = () => {
       maskedSourceRef.current.height = 0;
       maskedSourceRef.current = null;
     }
+    setVisionAnalysis(null);
     setHasMask(false);
   }, [activeImage]);
 
@@ -78,10 +84,10 @@ export const PassportMakerPage: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (activeImage) {
-      preloadBackgroundRemovalEngine(bgQuality);
+    if (activeImage && !hasMask) {
+      preloadBackgroundRemovalEngine(bgQuality, true);
     }
-  }, [activeImage, bgQuality]);
+  }, [activeImage, bgQuality, hasMask]);
 
   // Cache masked foreground with edge feather & halo decontamination once when mask is generated
   useEffect(() => {
@@ -201,12 +207,24 @@ export const PassportMakerPage: React.FC = () => {
             setBgProgress(p);
           }
         },
-        bgQuality
+        bgQuality,
+        {
+          focusMode: 'portrait',
+          onVisionAnalysis: (res) => {
+            if (isMountedRef.current && activeIdRef.current === runImageId) {
+              setVisionAnalysis(res);
+            }
+          },
+        }
       );
       if (!isMountedRef.current || activeIdRef.current !== runImageId) {
         mask.width = 0;
         mask.height = 0;
         return;
+      }
+      if (maskCanvasRef.current && maskCanvasRef.current !== mask) {
+        maskCanvasRef.current.width = 0;
+        maskCanvasRef.current.height = 0;
       }
       maskCanvasRef.current = mask;
       setHasMask(true);
@@ -222,49 +240,57 @@ export const PassportMakerPage: React.FC = () => {
   };
 
   const downloadCanvas = async (isA4Sheet: boolean) => {
-    if (!singleCanvasRef.current || !activeImage) return;
-    let targetCanvas: HTMLCanvasElement = singleCanvasRef.current;
+    if (!singleCanvasRef.current || !activeImage || isDownloading) return;
+    setIsDownloading(true);
+    setBgError(null);
     let fullSheet: HTMLCanvasElement | null = null;
-    let suffix = 'single';
+    try {
+      let targetCanvas: HTMLCanvasElement = singleCanvasRef.current;
+      let suffix = 'single';
 
-    if (isA4Sheet) {
-      fullSheet = document.createElement('canvas');
-      drawA4Sheet(fullSheet, singleCanvasRef.current, 1);
-      targetCanvas = fullSheet;
-      suffix = `a4-${copies}x`;
+      if (isA4Sheet) {
+        fullSheet = document.createElement('canvas');
+        drawA4Sheet(fullSheet, singleCanvasRef.current, 1);
+        targetCanvas = fullSheet;
+        suffix = `a4-${copies}x`;
+      }
+
+      const outW = targetCanvas.width;
+      const outH = targetCanvas.height;
+      const blob = await encodeCanvasByFormat(targetCanvas, 'image/jpeg', 95, 300);
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${preset.id}-${suffix}.jpg`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+
+      await saveHistoryRecord(
+        {
+          tool: 'passport-photo-maker',
+          originalName: activeImage.fileName,
+          originalSize: activeImage.originalSize,
+          outputSize: blob.size,
+          width: outW,
+          height: outH,
+          format: 'image/jpeg',
+          previewCanvas: singleCanvasRef.current,
+          outputBlob: blob,
+        },
+        privacyMode
+      );
+    } catch (err) {
+      setBgError(err instanceof Error ? err.message : 'Could not export passport photo. Please try again.');
+    } finally {
+      if (fullSheet) {
+        fullSheet.width = 0;
+        fullSheet.height = 0;
+      }
+      setIsDownloading(false);
     }
-
-    const outW = targetCanvas.width;
-    const outH = targetCanvas.height;
-    const blob = await encodeCanvasByFormat(targetCanvas, 'image/jpeg', 95, 300);
-    if (fullSheet) {
-      fullSheet.width = 0;
-      fullSheet.height = 0;
-    }
-
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${preset.id}-${suffix}.jpg`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 4000);
-
-    await saveHistoryRecord(
-      {
-        tool: 'passport-photo-maker',
-        originalName: activeImage.fileName,
-        originalSize: activeImage.originalSize,
-        outputSize: blob.size,
-        width: outW,
-        height: outH,
-        format: 'image/jpeg',
-        previewCanvas: singleCanvasRef.current,
-        outputBlob: blob,
-      },
-      privacyMode
-    );
   };
 
   return (
@@ -329,23 +355,29 @@ export const PassportMakerPage: React.FC = () => {
             <div className="grid grid-cols-2 gap-3">
               <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
                 Width (px)
-                <input
-                  type="number"
+                <NumericInput
                   min={100}
                   max={3000}
+                  integer
+                  fallback={preset.widthPx}
                   value={customWidthPx}
-                  onChange={(e) => setCustomWidthPx(Math.max(100, Number(e.target.value) || 400))}
+                  onChange={(next) => {
+                    if (next !== null) setCustomWidthPx(next);
+                  }}
                   className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono-tabular text-sm dark:border-slate-700 dark:bg-slate-800"
                 />
               </label>
               <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
                 Height (px)
-                <input
-                  type="number"
+                <NumericInput
                   min={100}
                   max={3000}
+                  integer
+                  fallback={preset.heightPx}
                   value={customHeightPx}
-                  onChange={(e) => setCustomHeightPx(Math.max(100, Number(e.target.value) || 500))}
+                  onChange={(next) => {
+                    if (next !== null) setCustomHeightPx(next);
+                  }}
                   className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono-tabular text-sm dark:border-slate-700 dark:bg-slate-800"
                 />
               </label>
@@ -385,8 +417,45 @@ export const PassportMakerPage: React.FC = () => {
                 className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-700 py-2.5 text-xs font-semibold text-white hover:bg-blue-800 disabled:opacity-60 dark:bg-blue-600"
               >
                 <Wand2 className="h-4 w-4" />
-                {bgProgress ? `${bgProgress.progress}% · ${bgProgress.stage}` : 'Auto-Replace Background (AI)'}
+                {bgProgress
+                  ? `Processing (${Math.min(100, Math.max(0, Math.round(bgProgress.progress)))}%)...`
+                  : 'Auto-Replace Background (AI)'}
               </button>
+              {visionAnalysis && (
+                <div className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] dark:border-slate-800 dark:bg-slate-800/50">
+                  <span className="font-semibold text-slate-800 dark:text-slate-200">
+                    {visionAnalysis.summaryLabel}
+                  </span>
+                  <span className="ml-1.5 text-slate-500 dark:text-slate-400">
+                    · Portrait & face shield
+                  </span>
+                </div>
+              )}
+              {bgProgress && (
+                <div
+                  role="progressbar"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.min(100, Math.max(0, Math.round(bgProgress.progress)))}
+                  aria-label={bgProgress.stage}
+                  className="space-y-1.5 rounded-lg border border-blue-200/80 bg-blue-50/70 p-2.5 dark:border-blue-900/70 dark:bg-blue-950/30"
+                >
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                    <span className="truncate font-medium text-slate-700 dark:text-slate-200">
+                      {bgProgress.stage}
+                    </span>
+                    <span className="font-mono-tabular shrink-0 font-semibold text-blue-700 dark:text-blue-300">
+                      {Math.min(100, Math.max(0, Math.round(bgProgress.progress)))}%
+                    </span>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-blue-600 to-sky-500 transition-[width] duration-300 ease-out"
+                      style={{width: `${Math.min(100, Math.max(4, bgProgress.progress))}%`}}
+                    />
+                  </div>
+                </div>
+              )}
               {bgError && <p className="mt-1.5 text-xs text-red-600">{bgError}</p>}
             </div>
 
@@ -511,11 +580,12 @@ export const PassportMakerPage: React.FC = () => {
 
                 <button
                   type="button"
+                  disabled={isDownloading}
                   onClick={() => downloadCanvas(false)}
-                  className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-blue-700 py-2.5 text-xs font-semibold text-white hover:bg-blue-800 dark:bg-blue-600"
+                  className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-blue-700 py-2.5 text-xs font-semibold text-white hover:bg-blue-800 disabled:opacity-60 dark:bg-blue-600"
                 >
                   <Download className="h-4 w-4" />
-                  Download Single Photo (300 DPI JPG)
+                  {isDownloading ? 'Exporting 300 DPI JPG...' : 'Download Single Photo (300 DPI JPG)'}
                 </button>
               </div>
 
@@ -537,11 +607,12 @@ export const PassportMakerPage: React.FC = () => {
 
                 <button
                   type="button"
+                  disabled={isDownloading}
                   onClick={() => downloadCanvas(true)}
-                  className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-slate-900 py-2.5 text-xs font-semibold text-white hover:bg-blue-700 dark:bg-slate-800"
+                  className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-slate-900 py-2.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60 dark:bg-slate-800"
                 >
                   <Grid className="h-4 w-4" />
-                  Download A4 Print Sheet (300 DPI JPG)
+                  {isDownloading ? 'Building A4 Print Sheet...' : 'Download A4 Print Sheet (300 DPI JPG)'}
                 </button>
               </div>
             </div>
@@ -552,6 +623,8 @@ export const PassportMakerPage: React.FC = () => {
                 Tip: Center the top of the head near the upper dashed line and the chin near the lower dashed line for biometric compliance.
               </span>
             </div>
+
+            <AdUnit slotKey="tool" minHeight={100} />
           </div>
         </div>
       )}

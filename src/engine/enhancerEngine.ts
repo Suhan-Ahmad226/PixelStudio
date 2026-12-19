@@ -45,15 +45,19 @@ export function applyEnhancementPipeline(
     }
   }
 
-  // 2. Low-light shadow lift (non-linear tone curve)
+  // 2. Low-light shadow lift (non-linear tone curve via O(1) 256-entry LUT)
   if (enhance.lowLightBoost > 0) {
     const strength = enhance.lowLightBoost / 100;
     const gamma = 1 - strength * 0.42;
+    const lut = new Uint8ClampedArray(256);
+    for (let v = 0; v < 256; v++) {
+      lut[v] = Math.round(Math.pow(v / 255, gamma) * 255);
+    }
     for (let i = 0; i < d.length; i += 4) {
       if (d[i + 3] === 0) continue;
-      d[i] = Math.pow(d[i] / 255, gamma) * 255;
-      d[i + 1] = Math.pow(d[i + 1] / 255, gamma) * 255;
-      d[i + 2] = Math.pow(d[i + 2] / 255, gamma) * 255;
+      d[i] = lut[d[i]];
+      d[i + 1] = lut[d[i + 1]];
+      d[i + 2] = lut[d[i + 2]];
     }
   }
 

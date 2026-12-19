@@ -30,11 +30,20 @@ import {
   ResizeUnit,
 } from '../../types/studio';
 import {SAMPLE_IMAGES} from '../../data/presets';
-import {BgQualityMode} from '../../engine/backgroundEngine';
+import {
+  BgQualityMode,
+  BgRemovalMetadata,
+  ModelId,
+  RoutingMode,
+  SubjectFocusMode,
+  VisionAnalysisResult,
+} from '../../engine/backgroundEngine';
+import {COMMERCIAL_MODEL_REGISTRY} from '../../engine/modelRouter';
 import {formatBytes} from '../../engine/compressionEngine';
 import {isAvifEncodingSupported} from '../../engine/encoders';
 import {DEFAULT_ADJUSTMENTS} from '../../engine/imageRenderer';
 import {LazyImage} from '../LoadingPrimitives';
+import {NumericInput} from '../NumericInput';
 
 const SOLID_COLOR_SWATCHES = [
   {hex: '#ffffff', label: 'Pure White'},
@@ -75,12 +84,29 @@ interface EditorPanelProps {
   onSelectPresetBgUrl: (url: string) => void;
   bgQuality: BgQualityMode;
   setBgQuality: (q: BgQualityMode) => void;
-  bgProgress: {stage: string; progress: number} | null;
+  routingMode?: RoutingMode;
+  setRoutingMode?: (m: RoutingMode) => void;
+  manualModelId?: ModelId;
+  setManualModelId?: (id: ModelId) => void;
+  bgMetadata?: BgRemovalMetadata | null;
+  onCancelBgRemoval?: () => void;
+  remoteGpuAvailable?: boolean;
+  onRequestRemoteGpu?: () => void;
+  subjectFocus: SubjectFocusMode;
+  setSubjectFocus: (m: SubjectFocusMode) => void;
+  visionAnalysis: VisionAnalysisResult | null;
+  showDetectionBoxes: boolean;
+  setShowDetectionBoxes: (v: boolean) => void;
+  bgProgress: {stage: string; progress: number; modelLabel?: string; backendLabel?: string} | null;
   bgError: string | null;
   brushMode: 'none' | 'mask-erase' | 'mask-restore' | 'draw';
   setBrushMode: (m: 'none' | 'mask-erase' | 'mask-restore' | 'draw') => void;
   brushSize: number;
   setBrushSize: (n: number) => void;
+  brushHardness?: number;
+  setBrushHardness?: (n: number) => void;
+  brushOpacity?: number;
+  setBrushOpacity?: (n: number) => void;
   drawColor: string;
   setDrawColor: (c: string) => void;
   onUploadCustomBg: (file: File) => void;
@@ -102,26 +128,32 @@ const SliderRow: React.FC<{
   step?: number;
   unit?: string;
   onChange: (v: number) => void;
-}> = ({label, value, min, max, step = 1, unit = '', onChange}) => (
-  <div className="space-y-1">
-    <div className="flex items-center justify-between text-xs">
-      <span className="font-medium text-slate-700 dark:text-slate-300">{label}</span>
-      <span className="font-mono-tabular text-slate-500 dark:text-slate-400">
-        {value}
-        {unit}
-      </span>
+}> = ({label, value, min, max, step = 1, unit = '', onChange}) => {
+  const sliderId = React.useId();
+  return (
+    <div className="space-y-1">
+      <div className="flex items-center justify-between text-xs">
+        <label htmlFor={sliderId} className="font-medium text-slate-700 dark:text-slate-300">
+          {label}
+        </label>
+        <span className="font-mono-tabular text-slate-500 dark:text-slate-400">
+          {value}
+          {unit}
+        </span>
+      </div>
+      <input
+        id={sliderId}
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="h-1.5 w-full cursor-pointer accent-blue-600"
+      />
     </div>
-    <input
-      type="range"
-      min={min}
-      max={max}
-      step={step}
-      value={value}
-      onChange={(e) => onChange(Number(e.target.value))}
-      className="h-1.5 w-full cursor-pointer accent-blue-600"
-    />
-  </div>
-);
+  );
+};
 
 export const EditorToolPanels: React.FC<EditorPanelProps> = ({
   tab,
@@ -138,12 +170,29 @@ export const EditorToolPanels: React.FC<EditorPanelProps> = ({
   onSelectPresetBgUrl,
   bgQuality,
   setBgQuality,
+  routingMode = 'auto',
+  setRoutingMode,
+  manualModelId = 'ormbg-quantized',
+  setManualModelId,
+  bgMetadata = null,
+  onCancelBgRemoval,
+  remoteGpuAvailable = false,
+  onRequestRemoteGpu,
+  subjectFocus,
+  setSubjectFocus,
+  visionAnalysis,
+  showDetectionBoxes,
+  setShowDetectionBoxes,
   bgProgress,
   bgError,
   brushMode,
   setBrushMode,
   brushSize,
   setBrushSize,
+  brushHardness = 55,
+  setBrushHardness,
+  brushOpacity = 100,
+  setBrushOpacity,
   drawColor,
   setDrawColor,
   onUploadCustomBg,
@@ -157,6 +206,7 @@ export const EditorToolPanels: React.FC<EditorPanelProps> = ({
   isExporting,
 }) => {
   const avifSupported = isAvifEncodingSupported();
+  const [targetSizeUnit, setTargetSizeUnit] = React.useState<'KB' | 'MB'>('KB');
 
   if (tab === 'background') {
     const bg = state.background;
@@ -177,57 +227,200 @@ export const EditorToolPanels: React.FC<EditorPanelProps> = ({
               </span>
             )}
           </div>
-          <div className="grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
-            <button
-              type="button"
-              disabled={!!bgProgress}
-              onClick={() => setBgQuality('fast')}
-              className={`rounded-md py-1.5 text-xs font-medium transition-colors disabled:opacity-50 ${
-                bgQuality === 'fast'
-                  ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-white'
-                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
-              }`}
-            >
-              Fast
-            </button>
-            <button
-              type="button"
-              disabled={!!bgProgress}
-              onClick={() => setBgQuality('hd')}
-              className={`rounded-md py-1.5 text-xs font-medium transition-colors disabled:opacity-50 ${
-                bgQuality === 'hd'
-                  ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-white'
-                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
-              }`}
-            >
-              HD Precision
-            </button>
+          <div className="space-y-1">
+            <span className="block text-[11px] font-medium text-slate-600 dark:text-slate-400">
+              AI Routing Mode
+            </span>
+            <div className="grid grid-cols-4 gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
+              {(
+                [
+                  ['auto', 'Auto'],
+                  ['fast', 'Fast'],
+                  ['quality', 'Quality'],
+                  ['manual', 'Manual'],
+                ] as const
+              ).map(([modeKey, label]) => (
+                <button
+                  key={modeKey}
+                  type="button"
+                  disabled={!!bgProgress}
+                  onClick={() => {
+                    if (setRoutingMode) setRoutingMode(modeKey);
+                    if (modeKey === 'fast') setBgQuality('fast');
+                    else if (modeKey === 'quality') setBgQuality('hd');
+                  }}
+                  className={`rounded-md py-1.5 text-[11px] font-medium transition-colors disabled:opacity-50 ${
+                    routingMode === modeKey
+                      ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-white'
+                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
-          <button
-            type="button"
-            disabled={!!bgProgress}
-            onClick={onRunBgRemoval}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-blue-800 disabled:opacity-60 dark:bg-blue-600 dark:hover:bg-blue-500"
-          >
-            {bgProgress ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
-            {bgProgress
-              ? bgProgress.stage
-              : bg.hasMask
-                ? `Re-Run Cutout (${bgQuality === 'hd' ? 'HD' : 'Fast'})`
-                : 'Remove Background'}
-          </button>
+
+          {routingMode === 'manual' && setManualModelId && (
+            <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400">
+              Commercially Licensed Model
+              <select
+                value={manualModelId}
+                disabled={!!bgProgress}
+                onChange={(e) => setManualModelId(e.target.value as ModelId)}
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+              >
+                {Object.values(COMMERCIAL_MODEL_REGISTRY).map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.id === 'modnet-portrait'
+                      ? `${m.displayName} — Ultra-Fast (${m.license}, ~${Math.round(m.approxBytes / 1_000_000)} MB)`
+                      : `${m.displayName} (${m.license}, ~${Math.round(m.approxBytes / 1_000_000)} MB)`}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          <div className="space-y-1">
+            <span className="block text-[11px] font-medium text-slate-600 dark:text-slate-400">
+              Subject Detection Focus
+            </span>
+            <div className="grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
+              {(
+                [
+                  ['auto', 'Auto AI'],
+                  ['portrait', 'Face / Person'],
+                  ['object', 'Object'],
+                ] as const
+              ).map(([modeKey, label]) => (
+                <button
+                  key={modeKey}
+                  type="button"
+                  disabled={!!bgProgress}
+                  onClick={() => setSubjectFocus(modeKey)}
+                  className={`rounded-md py-1.5 text-[11px] font-medium transition-colors disabled:opacity-50 ${
+                    subjectFocus === modeKey
+                      ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-white'
+                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={!!bgProgress}
+              onClick={onRunBgRemoval}
+              className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-blue-800 disabled:opacity-60 dark:bg-blue-600 dark:hover:bg-blue-500"
+            >
+              {bgProgress ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
+              {bgProgress
+                ? `Processing (${Math.min(100, Math.max(0, Math.round(bgProgress.progress)))}%)...`
+                : bg.hasMask
+                  ? `Re-Run Cutout`
+                  : 'Remove Background'}
+            </button>
+            {bgProgress && onCancelBgRemoval && (
+              <button
+                type="button"
+                onClick={onCancelBgRemoval}
+                className="rounded-lg border border-red-300 bg-white px-3 py-2.5 text-xs font-semibold text-red-700 hover:bg-red-50 dark:border-red-800 dark:bg-slate-900 dark:text-red-300"
+              >
+                Cancel
+              </button>
+            )}
+          </div>
+
+          {remoteGpuAvailable && onRequestRemoteGpu && (
+            <button
+              type="button"
+              disabled={!!bgProgress}
+              onClick={onRequestRemoteGpu}
+              className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-[11px] font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-200"
+            >
+              Use Optional Remote GPU (Requires Consent)
+            </button>
+          )}
+
+          {bgMetadata && !bgProgress && (
+            <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-[11px] space-y-1 dark:border-slate-800 dark:bg-slate-800/50">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-slate-800 dark:text-slate-100 truncate">
+                  {bgMetadata.modelDisplayName}
+                </span>
+                <span className="font-mono-tabular shrink-0 rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 dark:bg-slate-700 dark:text-slate-200">
+                  {bgMetadata.license}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono-tabular text-[10px] text-slate-600 dark:text-slate-400">
+                <span>Runtime: {bgMetadata.backendUsed.toUpperCase()}</span>
+                <span>{(bgMetadata.elapsedMs / 1000).toFixed(2)}s</span>
+                <span>FG: {Math.round(bgMetadata.metrics.foregroundRatio * 100)}%</span>
+                <span>Soft edge: {Math.round(bgMetadata.metrics.softEdgeRatio * 100)}%</span>
+              </div>
+              {bgMetadata.disclosureNote && (
+                <p className="text-[10px] text-amber-700 dark:text-amber-300 leading-snug">
+                  {bgMetadata.disclosureNote}
+                </p>
+              )}
+            </div>
+          )}
+
+          {visionAnalysis && (
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-[11px] dark:border-slate-800 dark:bg-slate-800/50">
+              <div className="min-w-0">
+                <span className="block font-semibold text-slate-800 dark:text-slate-200 truncate">
+                  {visionAnalysis.summaryLabel}
+                </span>
+                <span className="block text-[10px] text-slate-500 dark:text-slate-400">
+                  {visionAnalysis.hasHumanSubject
+                    ? 'Face & hair protection active'
+                    : 'Object contour detection active'}
+                </span>
+              </div>
+              {(visionAnalysis.faces.length > 0 || visionAnalysis.objects.length > 0) && (
+                <button
+                  type="button"
+                  onClick={() => setShowDetectionBoxes(!showDetectionBoxes)}
+                  className={`shrink-0 rounded border px-2 py-1 text-[10px] font-semibold transition-colors ${
+                    showDetectionBoxes
+                      ? 'border-emerald-600 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                      : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200'
+                  }`}
+                >
+                  {showDetectionBoxes ? 'Hide Boxes' : 'Show Boxes'}
+                </button>
+              )}
+            </div>
+          )}
 
           {bgProgress && (
-            <div className="space-y-1">
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+            <div
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.min(100, Math.max(0, Math.round(bgProgress.progress)))}
+              aria-label={bgProgress.stage}
+              className="space-y-1.5 rounded-lg border border-blue-200/80 bg-blue-50/70 p-2.5 dark:border-blue-900/70 dark:bg-blue-950/30"
+            >
+              <div className="flex items-center justify-between gap-2 text-[11px]">
+                <span className="truncate font-medium text-slate-700 dark:text-slate-200">
+                  {bgProgress.stage}
+                </span>
+                <span className="font-mono-tabular shrink-0 font-semibold text-blue-700 dark:text-blue-300">
+                  {Math.min(100, Math.max(0, Math.round(bgProgress.progress)))}%
+                </span>
+              </div>
+              <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
                 <div
-                  className="h-full bg-blue-600 transition-all duration-150"
-                  style={{width: `${bgProgress.progress}%`}}
+                  className="h-full rounded-full bg-gradient-to-r from-blue-600 to-sky-500 transition-[width] duration-300 ease-out"
+                  style={{width: `${Math.min(100, Math.max(4, bgProgress.progress))}%`}}
                 />
               </div>
-              <p className="font-mono-tabular text-[11px] text-slate-500 dark:text-slate-400">
-                {bgProgress.progress}% · {bgProgress.stage}
-              </p>
             </div>
           )}
 
@@ -484,7 +677,15 @@ export const EditorToolPanels: React.FC<EditorPanelProps> = ({
                 </button>
               </div>
               {brushMode !== 'none' && (
-                <SliderRow label="Brush Size" value={brushSize} min={6} max={90} unit="px" onChange={setBrushSize} />
+                <div className="space-y-3">
+                  <SliderRow label="Brush Size" value={brushSize} min={6} max={90} unit="px" onChange={setBrushSize} />
+                  {setBrushHardness && (
+                    <SliderRow label="Brush Hardness" value={brushHardness} min={0} max={100} unit="%" onChange={setBrushHardness} />
+                  )}
+                  {setBrushOpacity && (
+                    <SliderRow label="Brush Opacity" value={brushOpacity} min={10} max={100} unit="%" onChange={setBrushOpacity} />
+                  )}
+                </div>
               )}
               <SliderRow
                 label="Edge Feather"
@@ -623,23 +824,31 @@ export const EditorToolPanels: React.FC<EditorPanelProps> = ({
           <div className="mt-3 grid grid-cols-2 gap-3">
             <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
               Width ({state.resizeUnit})
-              <input
-                type="number"
+              <NumericInput
                 step={state.resizeUnit === 'px' || state.resizeUnit === 'percent' ? 1 : 0.1}
-                min={0.1}
-                value={toDisplayUnit(state.targetWidth, state.resizeUnit, visOrigW)}
-                onChange={(e) => setWidth(Number(e.target.value) || 1)}
+                min={state.resizeUnit === 'px' || state.resizeUnit === 'percent' ? 1 : 0.1}
+                max={state.resizeUnit === 'px' ? 12000 : state.resizeUnit === 'percent' ? 1000 : 200}
+                integer={state.resizeUnit === 'px' || state.resizeUnit === 'percent'}
+                fallback={Number(toDisplayUnit(state.targetWidth, state.resizeUnit, visOrigW)) || 100}
+                value={Number(toDisplayUnit(state.targetWidth, state.resizeUnit, visOrigW))}
+                onChange={(next) => {
+                  if (next !== null) setWidth(next);
+                }}
                 className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono-tabular text-sm dark:border-slate-700 dark:bg-slate-800"
               />
             </label>
             <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
               Height ({state.resizeUnit})
-              <input
-                type="number"
+              <NumericInput
                 step={state.resizeUnit === 'px' || state.resizeUnit === 'percent' ? 1 : 0.1}
-                min={0.1}
-                value={toDisplayUnit(state.targetHeight, state.resizeUnit, visOrigH)}
-                onChange={(e) => setHeight(Number(e.target.value) || 1)}
+                min={state.resizeUnit === 'px' || state.resizeUnit === 'percent' ? 1 : 0.1}
+                max={state.resizeUnit === 'px' ? 12000 : state.resizeUnit === 'percent' ? 1000 : 200}
+                integer={state.resizeUnit === 'px' || state.resizeUnit === 'percent'}
+                fallback={Number(toDisplayUnit(state.targetHeight, state.resizeUnit, visOrigH)) || 100}
+                value={Number(toDisplayUnit(state.targetHeight, state.resizeUnit, visOrigH))}
+                onChange={(next) => {
+                  if (next !== null) setHeight(next);
+                }}
                 className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono-tabular text-sm dark:border-slate-700 dark:bg-slate-800"
               />
             </label>
@@ -1060,19 +1269,46 @@ export const EditorToolPanels: React.FC<EditorPanelProps> = ({
 
         {exportSettings.compressionMode === 'target-size' && (
           <div className="space-y-2.5">
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
-              Target File Size (KB)
-              <input
-                type="number"
-                min={5}
-                max={20000}
-                value={exportSettings.targetSizeKB ?? 100}
-                onChange={(e) =>
-                  setExportSettings((p) => ({...p, targetSizeKB: Math.max(5, Number(e.target.value) || 50)}))
-                }
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono-tabular text-sm dark:border-slate-700 dark:bg-slate-800"
-              />
-            </label>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                Target File Size ({targetSizeUnit})
+              </span>
+              <div className="inline-flex rounded-md bg-slate-100 p-0.5 text-[11px] font-semibold dark:bg-slate-800">
+                {(['KB', 'MB'] as const).map((unit) => (
+                  <button
+                    key={unit}
+                    type="button"
+                    onClick={() => setTargetSizeUnit(unit)}
+                    className={`rounded px-2 py-0.5 transition-colors ${
+                      targetSizeUnit === unit
+                        ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-white'
+                        : 'text-slate-500 dark:text-slate-400'
+                    }`}
+                  >
+                    {unit}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <NumericInput
+              min={targetSizeUnit === 'MB' ? 0.05 : 5}
+              max={targetSizeUnit === 'MB' ? 20 : 20000}
+              step={targetSizeUnit === 'MB' ? 0.05 : 1}
+              integer={targetSizeUnit === 'KB'}
+              fallback={targetSizeUnit === 'MB' ? 0.1 : 100}
+              placeholder={targetSizeUnit === 'MB' ? 'e.g. 0.5' : 'e.g. 100'}
+              value={
+                targetSizeUnit === 'MB'
+                  ? Number((((exportSettings.targetSizeKB ?? 100)) / 1024).toFixed(2))
+                  : exportSettings.targetSizeKB
+              }
+              onChange={(next) => {
+                if (next === null) return;
+                const kb = targetSizeUnit === 'MB' ? Math.round(next * 1024) : Math.round(next);
+                setExportSettings((p) => ({...p, targetSizeKB: Math.max(5, Math.min(20000, kb))}));
+              }}
+              className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono-tabular text-sm dark:border-slate-700 dark:bg-slate-800"
+            />
             <div className="flex flex-wrap gap-1.5">
               {targetPresets.map((kb) => (
                 <button
@@ -1089,6 +1325,9 @@ export const EditorToolPanels: React.FC<EditorPanelProps> = ({
                 </button>
               ))}
             </div>
+            <p className="text-[11px] leading-snug text-slate-500 dark:text-slate-400">
+              Note: Exact file size cannot always be guaranteed, especially for lossless PNG or images with transparency. The compressor targets the closest achievable size under your limit.
+            </p>
           </div>
         )}
 
@@ -1373,6 +1612,8 @@ export const EditorToolPanels: React.FC<EditorPanelProps> = ({
             </button>
             <input
               type="color"
+              aria-label="Brush color"
+              title="Brush color"
               value={drawColor}
               onChange={(e) => setDrawColor(e.target.value)}
               className="h-9 w-10 cursor-pointer rounded border border-slate-300"
@@ -1405,6 +1646,7 @@ export const EditorToolPanels: React.FC<EditorPanelProps> = ({
               <div className="flex items-center gap-2">
                 <input
                   type="text"
+                  aria-label="Text overlay content"
                   value={layer.text}
                   onChange={(e) =>
                     updateState((p) => ({
@@ -1421,6 +1663,8 @@ export const EditorToolPanels: React.FC<EditorPanelProps> = ({
                 />
                 <input
                   type="color"
+                  aria-label="Text overlay color"
+                  title="Text overlay color"
                   value={layer.color}
                   onChange={(e) =>
                     updateState((p) => ({
@@ -1775,18 +2019,28 @@ export const EditorToolPanels: React.FC<EditorPanelProps> = ({
         />
       )}
 
-      {exportSettings.format === 'image/jpeg' && (
-        <label className="flex items-center justify-between text-xs text-slate-700 dark:text-slate-300">
-          <span>Fill Transparency With</span>
-          <input
-            type="color"
-            value={exportSettings.backgroundColorForOpaque}
-            onChange={(e) =>
-              setExportSettings((p) => ({...p, backgroundColorForOpaque: e.target.value}))
-            }
-            className="h-7 w-10 cursor-pointer rounded border border-slate-300"
-          />
-        </label>
+      {(exportSettings.format === 'image/jpeg' || exportSettings.format === 'image/bmp') && (
+        <div className="space-y-2">
+          {state.background.hasMask && state.background.mode === 'transparent' && (
+            <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-[11px] text-amber-900 dark:border-amber-900/70 dark:bg-amber-950/40 dark:text-amber-200">
+              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+              <span>
+                {exportSettings.format === 'image/jpeg' ? 'JPG' : 'BMP'} does not support transparency. Transparent areas will be flattened using the fill color below. Choose PNG or WebP to keep transparency.
+              </span>
+            </div>
+          )}
+          <label className="flex items-center justify-between text-xs text-slate-700 dark:text-slate-300">
+            <span>Fill Transparency With</span>
+            <input
+              type="color"
+              value={exportSettings.backgroundColorForOpaque}
+              onChange={(e) =>
+                setExportSettings((p) => ({...p, backgroundColorForOpaque: e.target.value}))
+              }
+              className="h-7 w-10 cursor-pointer rounded border border-slate-300"
+            />
+          </label>
+        </div>
       )}
 
       <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs dark:border-slate-800 dark:bg-slate-950 space-y-1">

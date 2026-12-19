@@ -1,0 +1,112 @@
+import {describe, expect, it} from 'vitest';
+import {
+  COMMERCIAL_MODEL_REGISTRY,
+  DeviceCapabilities,
+  RESTRICTED_MODELS,
+  selectModelPlan,
+} from '../../src/engine/modelRouter';
+
+const DESKTOP_WEBGPU: DeviceCapabilities = {
+  hasWebGpu: true,
+  webGpuAdapterName: 'Mock GPU',
+  deviceMemoryGb: 8,
+  hardwareConcurrency: 8,
+  isMobile: false,
+  crossOriginIsolated: true,
+  lowMemory: false,
+  canRunHeavyFp16: true,
+};
+
+const MOBILE_LOW_MEM: DeviceCapabilities = {
+  hasWebGpu: false,
+  webGpuAdapterName: null,
+  deviceMemoryGb: 4,
+  hardwareConcurrency: 4,
+  isMobile: true,
+  crossOriginIsolated: false,
+  lowMemory: true,
+  canRunHeavyFp16: false,
+};
+
+describe('modelRouter', () => {
+  it('registers exclusively commercially licensed MIT or Apache-2.0 models', () => {
+    const models = Object.values(COMMERCIAL_MODEL_REGISTRY);
+    expect(models.length).toBeGreaterThanOrEqual(4);
+    for (const model of models) {
+      expect(['Apache-2.0', 'MIT']).toContain(model.license);
+      expect(model.commercialUseAllowed).toBe(true);
+    }
+    expect(RESTRICTED_MODELS.some((m) => m.name.includes('RMBG 3.0'))).toBe(true);
+    expect(RESTRICTED_MODELS.some((m) => m.name.includes('imgly'))).toBe(true);
+  });
+
+  it('routes complex desktop WebGPU scenes to BiRefNet Lite (MIT)', () => {
+    const plan = selectModelPlan({
+      routingMode: 'auto',
+      imageWidth: 1600,
+      imageHeight: 1200,
+      hasHumanSubject: false,
+      categoryHint: 'complex',
+      capabilities: DESKTOP_WEBGPU,
+    });
+    expect(plan.primaryModel.id).toBe('birefnet-lite-512');
+    expect(plan.primaryModel.license).toBe('MIT');
+    expect(plan.preferredBackend).toBe('webgpu');
+    expect(plan.fallbackBackend).toBe('wasm');
+  });
+
+  it('keeps auto portraits on a single warm session and enables MODNet + ROI in quality mode', () => {
+    const autoPlan = selectModelPlan({
+      routingMode: 'auto',
+      imageWidth: 1200,
+      imageHeight: 1600,
+      hasHumanSubject: true,
+      categoryHint: 'portrait',
+      capabilities: DESKTOP_WEBGPU,
+    });
+    expect(autoPlan.primaryModel.id).toBe('ormbg-quantized');
+    expect(autoPlan.secondaryPortraitRefiner).toBeNull();
+    expect(autoPlan.runRoiPass).toBe(false);
+
+    const qualityPlan = selectModelPlan({
+      routingMode: 'quality',
+      imageWidth: 1200,
+      imageHeight: 1600,
+      hasHumanSubject: true,
+      categoryHint: 'portrait',
+      capabilities: DESKTOP_WEBGPU,
+    });
+    expect(qualityPlan.primaryModel.id).toBe('ormbg-fp16');
+    expect(qualityPlan.secondaryPortraitRefiner?.id).toBe('modnet-portrait');
+    expect(qualityPlan.runRoiPass).toBe(true);
+  });
+
+  it('keeps mobile low-memory devices on quantized WASM with honest disclosure in quality mode', () => {
+    const plan = selectModelPlan({
+      routingMode: 'quality',
+      imageWidth: 1200,
+      imageHeight: 1200,
+      hasHumanSubject: false,
+      categoryHint: 'object',
+      capabilities: MOBILE_LOW_MEM,
+    });
+    expect(plan.primaryModel.id).toBe('ormbg-quantized');
+    expect(plan.preferredBackend).toBe('wasm');
+    expect(plan.disclosureNote).toBeTruthy();
+  });
+
+  it('honors manual model selection and warns when device memory is below recommended', () => {
+    const plan = selectModelPlan({
+      routingMode: 'manual',
+      manualModelId: 'ormbg-fp16',
+      imageWidth: 1024,
+      imageHeight: 1024,
+      hasHumanSubject: false,
+      categoryHint: 'auto',
+      capabilities: MOBILE_LOW_MEM,
+    });
+    expect(plan.primaryModel.id).toBe('ormbg-fp16');
+    expect(plan.disclosureNote).toContain('memory');
+    expect(plan.fallbackModel.id).toBe('ormbg-quantized');
+  });
+});

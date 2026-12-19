@@ -138,9 +138,9 @@ export const SEO_PAGES = {
   },
   "/contact": {
     "title": "Contact & Support | BGPic",
-    "description": "Contact BGPic support through the public project issue tracker for technical problems, privacy questions, and feature feedback.",
+    "description": "Contact BGPic support by email at suhanahmad226@gmail.com or through the public project issue tracker for technical help, privacy questions, and feedback.",
     "h1": "Contact and Support",
-    "intro": "For technical support, bug reports, privacy inquiries, or feature feedback about BGPic, use the public project issue tracker. Do not post private images, personal information, passwords, or confidential documents."
+    "intro": "For technical support, privacy inquiries, or feedback about BGPic, email suhanahmad226@gmail.com or use the public project issue tracker. Do not send private images, passwords, or confidential documents."
   }
 };
 

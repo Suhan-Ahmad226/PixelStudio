@@ -1,0 +1,11 @@
+name = "pixelstudio-edge-gateway"
+main = "src/index.ts"
+compatibility_date = "2026-01-15"
+
+[vars]
+# Configure comma-separated HTTPS frontend origins in Cloudflare dashboard / wrangler secrets
+ALLOWED_ORIGINS = "http://localhost:3000"
+MAX_UPLOAD_BYTES = "15728640"
+RATE_LIMIT_PER_MINUTE = "30"
+# Optional: set GPU_INFERENCE_ORIGIN (e.g. https://gpu.example.com) ONLY if hosting the FastAPI GPU backend
+GPU_INFERENCE_ORIGIN = ""

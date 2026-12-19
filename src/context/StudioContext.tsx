@@ -38,6 +38,10 @@ const normalizeRoutePath = (pathname: string): string => {
   return normalized || '/';
 };
 
+const getDefaultEditorTabForRoute = (path: string): EditorTab => {
+  return TOOL_CATALOGUE.find((item) => item.route === path)?.editorTab || 'adjust';
+};
+
 const ROUTE_META: Record<string, {title: string; description: string; robots?: string}> = Object.fromEntries(
   Object.entries(SEO_PAGES as Record<string, {title: string; description: string; noindex?: boolean}>).map(([route, page]) => [route, {
     title: page.title,
@@ -86,7 +90,11 @@ export const StudioProvider: React.FC<{children: React.ReactNode}> = ({children}
   });
 
   const [activeImage, setActiveImage] = useState<DecodedImage | null>(null);
-  const [initialEditorTab, setInitialEditorTab] = useState<EditorTab>('adjust');
+  const [initialEditorTab, setInitialEditorTab] = useState<EditorTab>(() => {
+    const initialPath =
+      typeof window !== 'undefined' ? normalizeRoutePath(window.location.pathname || '/') : '/';
+    return getDefaultEditorTabForRoute(initialPath);
+  });
   const [globalError, setGlobalError] = useState<string | null>(null);
   const [isDecoding, setIsDecoding] = useState(false);
 
@@ -96,7 +104,9 @@ export const StudioProvider: React.FC<{children: React.ReactNode}> = ({children}
 
   useEffect(() => {
     const onPopState = () => {
-      setRoute(normalizeRoutePath(window.location.pathname || '/'));
+      const nextRoute = normalizeRoutePath(window.location.pathname || '/');
+      setRoute(nextRoute);
+      setInitialEditorTab(getDefaultEditorTabForRoute(nextRoute));
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
@@ -132,20 +142,22 @@ export const StudioProvider: React.FC<{children: React.ReactNode}> = ({children}
     setMeta('meta[property="og:description"]', 'content', meta.description);
     setMeta('meta[property="og:type"]', 'content', 'website');
     setMeta('meta[property="og:site_name"]', 'content', 'BGPic');
-    setMeta('meta[property="og:image"]', 'content', `${SITE_URL}/icon.svg`);
+    setMeta('meta[property="og:image"]', 'content', `${SITE_URL}/pwa-512x512.png`);
     setMeta('meta[property="og:image:alt"]', 'content', 'BGPic online image editing tools');
     setMeta('meta[property="og:url"]', 'content', canonicalUrl);
     setMeta('meta[name="twitter:card"]', 'content', 'summary');
-    setMeta('meta[name="twitter:image"]', 'content', `${SITE_URL}/icon.svg`);
+    setMeta('meta[name="twitter:image"]', 'content', `${SITE_URL}/pwa-512x512.png`);
     setMeta('meta[name="twitter:title"]', 'content', meta.title);
     setMeta('meta[name="twitter:description"]', 'content', meta.description);
 
-    trackGoogleAnalyticsPageView(route, meta.title);
+    if (isKnownRoute && route !== '/history') {
+      trackGoogleAnalyticsPageView(route, meta.title);
+    }
 
     let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     const existingSchema = document.querySelector<HTMLScriptElement>('#route-structured-data');
 
-    if (!isKnownRoute) {
+    if (!isKnownRoute || route === '/history') {
       canonical?.remove();
       existingSchema?.remove();
       return;

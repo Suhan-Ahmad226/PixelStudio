@@ -1,4 +1,3 @@
-import exifr from 'exifr';
 import {DecodedImage} from '../types/studio';
 import {MAX_IMAGE_DIMENSION, MAX_IMAGE_PIXELS, sanitizeSvgContent, validateImageFile} from './fileValidation';
 
@@ -56,19 +55,14 @@ export async function decodeImageFile(file: File): Promise<DecodedImage> {
       );
     }
 
-    let bitmap: ImageBitmap | null = null;
-    if ('createImageBitmap' in window && validation.detectedMime !== 'image/svg+xml') {
-      try {
-        bitmap = await createImageBitmap(workingBlob);
-      } catch {
-        bitmap = null;
-      }
-    }
+    const bitmap: ImageBitmap | null = null;
 
     let exif: Record<string, unknown> | null = null;
     try {
       if (['image/jpeg', 'image/tiff', 'image/webp', 'image/avif', 'image/heic'].includes(validation.detectedMime)) {
-        const parsed = await exifr.parse(file, {tiff: true, exif: true, gps: true});
+        const exifrMod = await import('exifr');
+        const exifrParser = exifrMod.default ?? exifrMod;
+        const parsed = await exifrParser.parse(file, {tiff: true, exif: true, gps: true});
         if (parsed && typeof parsed === 'object') {
           exif = parsed as Record<string, unknown>;
         }

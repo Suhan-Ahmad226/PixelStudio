@@ -199,7 +199,7 @@ export const InfoPage: React.FC<{page: 'about' | 'privacy' | 'terms' | 'faq' | '
         {title:'৫. Google AdSense, বিজ্ঞাপন কুকিজ ও তৃতীয় পক্ষের অংশীদার', paragraphs:['সাইটে Google AdSense অনুমোদিত ও সক্রিয় হলে, Google এবং তার তৃতীয় পক্ষের বিজ্ঞাপন অংশীদাররা এই ওয়েবসাইট বা অন্য ওয়েবসাইটে আপনার পূর্ববর্তী ভিজিটের ওপর ভিত্তি করে বিজ্ঞাপন দেখানোর জন্য কুকিজ ও অনুরূপ প্রযুক্তি ব্যবহার করতে পারে।','বিজ্ঞাপন কুকিজ ব্যবহার করে Google ও তার অংশীদাররা ব্যক্তিগতকৃত বা অ-ব্যক্তিগতকৃত বিজ্ঞাপন প্রদর্শন, ফ্রিকোয়েন্সি সীমাবদ্ধতা এবং পারফরম্যান্স পরিমাপ করতে পারে। EEA, UK এবং Switzerland-এর দর্শকদের কাছে ব্যক্তিগতকৃত বিজ্ঞাপন দেখানোর আগে IAB TCF সমন্বিত Google-certified Consent Management Platform (CMP) সক্রিয় থাকা প্রয়োজন এবং ব্যক্তিগতকৃত বিজ্ঞাপন চালুর আগে সেটি কনফিগার করতে হবে।','Google কীভাবে অংশীদার সাইট ও অ্যাপ থেকে পাওয়া তথ্য ব্যবহার করে, তা নিচের Google-এর অফিসিয়াল লিংকে বিস্তারিত পড়তে পারেন। BGPic বিজ্ঞাপনদাতাদের কাছে আপনার ব্যক্তিগত তথ্য বিক্রি করে না।']},
         {title:'৬. ব্যবহারকারীর অধিকার ও পছন্দ নিয়ন্ত্রণ', bullets:['আপনি Google Ads Settings ভিজিট করে ব্যক্তিগতকৃত বিজ্ঞাপন বন্ধ বা নিয়ন্ত্রণ করতে পারেন।','AboutAds Choices ও আপনার ব্রাউজারের কুকি সেটিংসের মাধ্যমে তৃতীয় পক্ষের বিজ্ঞাপন কুকিজ পরিচালনা করতে পারেন।','প্রযোজ্য গোপনীয়তা আইন (যেমন GDPR/UK GDPR) অনুযায়ী প্রাসঙ্গিক ক্ষেত্রে সম্মতি প্রত্যাহার, ডেটা অ্যাক্সেস বা মুছে ফেলার অধিকার প্রয়োগ করতে পারেন।']},
         {title:'৭. শিশুদের গোপনীয়তা ও নিরাপত্তা', paragraphs:['BGPic সাধারণ দর্শকদের জন্য তৈরি। অভিভাবকের সম্মতি ছাড়া শিশুদের কোনো ব্যক্তিগত তথ্য প্রদান করা উচিত নয়। কোনো অনলাইন সেবাই শতভাগ নিরাপত্তা নিশ্চিত করতে পারে না; সংবেদনশীল নথি প্রক্রিয়ার সময় নিজের ডিভাইস ও ব্রাউজার এক্সটেনশন নিরাপদ রাখুন।']},
-        {title:'৮. যোগাযোগ ও নীতির পরিবর্তন', paragraphs:['ফিচার, আইন বা বিজ্ঞাপন ও অ্যানালিটিক্স সেবার পরিবর্তনের সাথে এই নীতি হালনাগাদ হতে পারে। গোপনীয়তা-সংক্রান্ত যেকোনো প্রশ্নের জন্য আমাদের Contact পেজে দেওয়া যোগাযোগপথে যোগাযোগ করুন।']},
+        {title:'৮. যোগাযোগ ও নীতির পরিবর্তন', paragraphs:['ফিচার, আইন বা বিজ্ঞাপন ও অ্যানালিটিক্স সেবার পরিবর্তনের সাথে এই নীতি হালনাগাদ হতে পারে। গোপনীয়তা-সংক্রান্ত যেকোনো প্রশ্নের জন্য suhanahmad226@gmail.com ইমেইলে অথবা আমাদের Contact পেজে যোগাযোগ করুন।']},
       ],
     } : {
       title: 'Privacy Policy',
@@ -212,7 +212,7 @@ export const InfoPage: React.FC<{page: 'about' | 'privacy' | 'terms' | 'faq' | '
         {title:'5. Google AdSense, advertising cookies, and third-party partners', paragraphs:['When Google AdSense is enabled and approved, third-party vendors, including Google, use cookies to serve ads based on a user’s prior visits to this website or other websites on the internet.','Google’s use of advertising cookies enables it and its partners to serve ads to users based on their visit to BGPic and/or other sites on the internet, including personalized or non-personalized ads depending on region and consent choices. For visitors in the EEA, UK, and Switzerland, personalized ads require consent collected through a Google-certified Consent Management Platform (CMP) integrated with the IAB Transparency and Consent Framework (TCF).','BGPic does not sell personal information to advertisers. Review Google’s official documentation below on how Google uses information from sites or apps that use its services.']},
         {title:'6. Your privacy rights and ad choices', bullets:['Opt out of personalized advertising by visiting Google Ads Settings (adssettings.google.com).','Manage participating third-party advertising cookies at aboutads.info/choices or through your browser cookie controls.','Where applicable under regional data protection laws (such as GDPR/UK GDPR), withdraw consent or request information via our Contact page.']},
         {title:'7. Children and security', paragraphs:['BGPic is intended for general audiences and does not knowingly collect personal information from children. While local browser processing reduces server-side exposure, no internet transmission or device environment can be guaranteed 100% secure.']},
-        {title:'8. Policy updates and contact information', paragraphs:['We may update this Privacy Policy as features, regulations, or third-party integrations change. For privacy questions or support requests, please reach out through the Contact page.']},
+        {title:'8. Policy updates and contact information', paragraphs:['We may update this Privacy Policy as features, regulations, or third-party integrations change. For privacy questions or support requests, email suhanahmad226@gmail.com or visit the Contact page.']},
       ],
     },
     terms: isBn ? {
@@ -261,18 +261,18 @@ export const InfoPage: React.FC<{page: 'about' | 'privacy' | 'terms' | 'faq' | '
     },
     contact: isBn ? {
       title: 'যোগাযোগ ও সহায়তা',
-      intro: 'কোনো টুলে সমস্যা, ভুল ফলাফল, প্রাইভেসি প্রশ্ন বা মতামত থাকলে নিচের যোগাযোগ মাধ্যম এবং ধাপগুলো অনুসরণ করুন।',
+      intro: 'কোনো টুলে সমস্যা, ভুল ফলাফল, প্রাইভেসি প্রশ্ন বা মতামত থাকলে নিচের ইমেইল ও যোগাযোগ মাধ্যম ব্যবহার করুন।',
       sections: [
-        {title:'GitHub Issue Tracker-এ যোগাযোগ', paragraphs:['টেকনিক্যাল সহায়তা, বাগ রিপোর্ট, প্রাইভেসি প্রশ্ন বা ফিচার প্রস্তাবের জন্য BGPic-এর পাবলিক GitHub issue tracker ব্যবহার করুন। সেখানে ব্যক্তিগত ছবি, পাসওয়ার্ড বা সংবেদনশীল তথ্য দেবেন না।']},
+        {title:'সরাসরি ইমেইল সহায়তা', paragraphs:['টেকনিক্যাল সহায়তা, প্রাইভেসি প্রশ্ন বা মতামতের জন্য সরাসরি suhanahmad226@gmail.com ঠিকানায় ইমেইল করুন। ব্যক্তিগত ছবি, পাসওয়ার্ড বা সংবেদনশীল নথি পাঠাবেন না।']},
         {title:'সমস্যা রিপোর্ট করার আগে', bullets:['কোন টুল ও কোন ব্রাউজার ব্যবহার করেছেন তা লিখুন।','সমস্যাটি ঘটানোর ধাপগুলো ক্রমানুসারে লিখুন এবং কোনো error message থাকলে হুবহু কপি করুন।','ফাইলের ধরন ও আনুমানিক সাইজ উল্লেখ করুন। ব্যক্তিগত বা গোপন ছবি/ডকুমেন্ট পাঠাবেন না।']},
         {title:'GitHub-এ বাগ রিপোর্ট ও ফিডব্যাক', paragraphs:['BGPic-এর পাবলিক GitHub issue tracker-এ বাগ রিপোর্ট বা ফিচার অনুরোধ জমা দিতে পারেন। রিপোর্টে সংবেদনশীল তথ্য, ব্যক্তিগত ছবি, পাসওয়ার্ড বা অ্যাক্সেস টোকেন দেবেন না।']},
         {title:'সাধারণ সমাধান', bullets:['ফাইল ৫০ MB-এর নিচে এবং সাধারণ সীমার মধ্যে আছে কি না পরীক্ষা করুন।','পেজ রিফ্রেশ করে আবার চেষ্টা করুন এবং আধুনিক ব্রাউজার ব্যবহার করুন।','প্রয়োজনে FAQ পেজ দেখুন।']},
       ],
     } : {
       title: 'Contact and Support',
-      intro: 'For technical support, bug reports, privacy inquiries, or feature feedback regarding BGPic tools, use the contact options and instructions below.',
+      intro: 'For technical support, bug reports, privacy inquiries, or feature feedback regarding BGPic tools, contact us via email or use the options below.',
       sections: [
-        {title:'Contact & Support', paragraphs:['For support requests, privacy questions, or bug reports, use the public BGPic GitHub issue tracker linked below. Do not post private images, personal information, passwords, or confidential documents.']},
+        {title:'Direct Email Support', paragraphs:['For support requests, privacy questions, or general inquiries, email suhanahmad226@gmail.com. Do not attach private images, passwords, or confidential documents.']},
         {title:'Before reporting a problem', bullets:['Tell us which BGPic tool and browser you were using.','List the steps that reproduce the issue and copy any exact error message.','Include the file format and approximate size. Never attach private or confidential images or documents.']},
         {title:'Feedback & Bug Reports on GitHub', paragraphs:['You can also submit public bug reports and feature suggestions through the project GitHub issue tracker. Do not include sensitive files, passwords, or private data in public issues.']},
         {title:'Quick troubleshooting', bullets:['Verify the file is under 50 MB and within supported pixel dimensions.','Refresh the page, retry in an up-to-date Chrome, Edge, Safari, or Firefox browser.','Check the FAQ page for compression, PDF, and OCR tips.']},
@@ -281,6 +281,7 @@ export const InfoPage: React.FC<{page: 'about' | 'privacy' | 'terms' | 'faq' | '
   };
 
   const active = content[page];
+  const supportEmail = 'suhanahmad226@gmail.com';
   const issueUrl = 'https://github.com/Suhan-Ahmad226/PixelStudio/issues';
   const linkClass = 'font-medium text-blue-700 underline underline-offset-4 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300';
 
@@ -307,7 +308,7 @@ export const InfoPage: React.FC<{page: 'about' | 'privacy' | 'terms' | 'faq' | '
             )}
             {page === 'contact' && index === 0 && (
               <p className="mt-3 text-sm">
-                <a className={linkClass} href={issueUrl} target="_blank" rel="noreferrer">Open BGPic GitHub issue tracker</a>
+                <a className={linkClass} href={`mailto:${supportEmail}`}>{supportEmail}</a>
               </p>
             )}
             {page === 'contact' && index === 2 && (

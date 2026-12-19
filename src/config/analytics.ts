@@ -3,7 +3,7 @@ export const GA_DEFAULT_MEASUREMENT_ID = 'G-DWZVZG4B8S';
 export const ANALYTICS_CONFIG = {
   /**
    * Google Analytics 4 Measurement ID from VITE_GA_MEASUREMENT_ID.
-   * Inactive while set to empty or placeholder G-XXXXXXXXXX.
+   * Defaults to BGPic's GA4 stream ID; remains inactive if overridden with an empty value or G-XXXXXXXXXX.
    */
   measurementId: String(
     import.meta.env.VITE_GA_MEASUREMENT_ID ?? GA_DEFAULT_MEASUREMENT_ID

@@ -83,7 +83,7 @@ export const MagicBgRemovalOverlay: React.FC<{
   progress: {stage: string; progress: number};
   compact?: boolean;
 }> = ({progress, compact = false}) => {
-  const pct = Math.min(100, Math.max(4, progress.progress));
+  const pct = Math.min(100, Math.max(4, Math.round(progress.progress)));
 
   return (
     <div
@@ -133,14 +133,14 @@ export const MagicBgRemovalOverlay: React.FC<{
       {/* Centered floating status card */}
       <div className="absolute inset-x-3 bottom-3 flex justify-center sm:inset-x-4 sm:bottom-4">
         <div
-          className={`w-full rounded-xl border border-white/20 bg-slate-900/90 text-white shadow-xl backdrop-blur-md ${
-            compact ? 'max-w-[240px] p-2.5' : 'max-w-xs p-3.5'
+          className={`w-full rounded-xl border border-white/20 bg-slate-900/92 text-white shadow-xl backdrop-blur-md ${
+            compact ? 'max-w-[260px] p-2.5' : 'max-w-xs p-3.5'
           }`}
         >
           <div className="flex items-center justify-between gap-2.5">
             <div className="flex min-w-0 items-center gap-2">
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-blue-600/90 text-white">
-                <Wand2 className="h-3.5 w-3.5" />
+                <Wand2 className="h-3.5 w-3.5 animate-pulse" />
               </span>
               <span className="truncate text-xs font-semibold">{progress.stage}</span>
             </div>
@@ -149,9 +149,16 @@ export const MagicBgRemovalOverlay: React.FC<{
             </span>
           </div>
 
-          <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-700/80">
+          <div
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={pct}
+            aria-label={progress.stage}
+            className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-slate-700/80"
+          >
             <div
-              className="h-full rounded-full bg-gradient-to-r from-blue-500 via-sky-400 to-blue-400 transition-[width] duration-200 ease-out"
+              className="h-full rounded-full bg-gradient-to-r from-blue-500 via-sky-400 to-blue-400 transition-[width] duration-300 ease-out"
               style={{width: `${pct}%`}}
             />
           </div>

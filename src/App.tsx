@@ -9,9 +9,13 @@ import {OfflineIndicator, StudioPreferencesStrip} from './components/PWAComponen
 import {StudioProvider, useStudio} from './context/StudioContext';
 import {HomePage} from './pages/HomePage';
 import {NotFoundPage} from './pages/NotFoundPage';
-import {ToolSeoContent} from './components/ToolSeoContent';
 import {AdSenseProvider} from './components/ads/AdSenseProvider';
 import {trackGoogleAnalyticsToolView} from './utils/googleAnalytics';
+import {scheduleIdlePrefetch} from './utils/routePrefetch';
+
+const ToolSeoContent = lazy(() =>
+  import('./components/ToolSeoContent').then((m) => ({default: m.ToolSeoContent}))
+);
 
 const UniversalEditor = lazy(() =>
   import('./components/UniversalEditor').then((m) => ({default: m.UniversalEditor}))
@@ -91,8 +95,14 @@ const AppRouter: React.FC = () => {
   const {route, isKnownRoute, globalError, clearGlobalError} = useStudio();
 
   useEffect(() => {
-    trackGoogleAnalyticsToolView(route);
-  }, [route]);
+    if (isKnownRoute) {
+      trackGoogleAnalyticsToolView(route);
+    }
+  }, [isKnownRoute, route]);
+
+  useEffect(() => {
+    return scheduleIdlePrefetch();
+  }, []);
 
   const renderRoute = () => {
     switch (route) {
@@ -173,7 +183,11 @@ const AppRouter: React.FC = () => {
         <div className="flex-1">
           <RouteErrorBoundary routeKey={route}>
             <Suspense fallback={<RouteLoadingFallback />}>{renderRoute()}</Suspense>
-            <ToolSeoContent route={route} />
+            {route.startsWith('/tools/') && route !== '/tools' && (
+              <Suspense fallback={null}>
+                <ToolSeoContent route={route} />
+              </Suspense>
+            )}
           </RouteErrorBoundary>
         </div>
 

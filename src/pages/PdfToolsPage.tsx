@@ -9,13 +9,13 @@ import {formatBytes} from '../engine/compressionEngine';
 import {decodeImageFile, releaseDecodedImage} from '../engine/imageDecoder';
 import {canvasToBlob} from '../engine/encoders';
 import {MAX_FILE_BYTES} from '../engine/fileValidation';
+import {saveHistoryRecord} from '../engine/historyDb';
+import {LazyImage} from '../components/LoadingPrimitives';
 
 const MAX_PDF_IMAGE_COUNT = 30;
 const MAX_PDF_INPUT_BYTES = 100 * 1024 * 1024;
 const MAX_PDF_PAGE_PIXELS = 16_000_000;
 const MAX_PDF_OUTPUT_BYTES = 100 * 1024 * 1024;
-import {saveHistoryRecord} from '../engine/historyDb';
-import {LazyImage} from '../components/LoadingPrimitives';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
@@ -51,14 +51,20 @@ export const PdfToolsPage: React.FC<{initialMode: 'img-to-pdf' | 'pdf-to-img'}> 
   const [extractScale, setExtractScale] = useState(2);
   const [extractFormat, setExtractFormat] = useState<'image/png' | 'image/jpeg'>('image/png');
   const [extractProgress, setExtractProgress] = useState<{current: number; total: number} | null>(null);
+  const [isZipping, setIsZipping] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const isMountedRef = useRef(true);
+  const extractRunIdRef = useRef(0);
 
   useEffect(() => {
     setMode(initialMode);
   }, [initialMode]);
 
   useEffect(() => {
+    isMountedRef.current = true;
     return () => {
+      isMountedRef.current = false;
+      extractRunIdRef.current++;
       imgListRef.current.forEach((item) => URL.revokeObjectURL(item.previewUrl));
     };
   }, []);
@@ -207,6 +213,7 @@ export const PdfToolsPage: React.FC<{initialMode: 'img-to-pdf' | 'pdf-to-img'}> 
   };
 
   const handleExtractPdf = async (file: File) => {
+    const runId = ++extractRunIdRef.current;
     setError(null);
     setPages([]);
     setPdfName(file.name);
@@ -217,16 +224,18 @@ export const PdfToolsPage: React.FC<{initialMode: 'img-to-pdf' | 'pdf-to-img'}> 
         throw new Error('PDF exceeds the 50 MB browser memory safety limit.');
       }
       const arrayBuffer = await file.arrayBuffer();
+      if (!isMountedRef.current || extractRunIdRef.current !== runId) return;
       const loadingTask = pdfjsLib.getDocument({data: arrayBuffer});
       const pdf = await loadingTask.promise;
       let accumulatedOutputBytes = 0;
       try {
         const total = Math.min(pdf.numPages, 30); // Browser safety cap
-        if (pdf.numPages > total) {
+        if (pdf.numPages > total && isMountedRef.current && extractRunIdRef.current === runId) {
           setError(`This PDF contains ${pdf.numPages} pages. For browser stability, only the first ${total} pages will be exported.`);
         }
 
         for (let i = 1; i <= total; i++) {
+          if (!isMountedRef.current || extractRunIdRef.current !== runId) break;
           setExtractProgress({current: i, total});
           const page = await pdf.getPage(i);
           const baseViewport = page.getViewport({scale: 1});
@@ -247,6 +256,10 @@ export const PdfToolsPage: React.FC<{initialMode: 'img-to-pdf' | 'pdf-to-img'}> 
           }
 
           try {
+            if (extractFormat === 'image/jpeg') {
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
             await page.render({canvasContext: ctx, viewport, canvas}).promise;
             const blob = await canvasToBlob(canvas, extractFormat, 0.92);
             if (accumulatedOutputBytes + blob.size > MAX_PDF_OUTPUT_BYTES) {
@@ -266,7 +279,11 @@ export const PdfToolsPage: React.FC<{initialMode: 'img-to-pdf' | 'pdf-to-img'}> 
             page.cleanup();
           }
         }
-        setPages(extracted);
+        if (isMountedRef.current && extractRunIdRef.current === runId) {
+          setPages(extracted);
+        } else {
+          extracted.forEach((page) => URL.revokeObjectURL(page.previewUrl));
+        }
       } finally {
         try {
           await loadingTask.destroy();
@@ -276,28 +293,40 @@ export const PdfToolsPage: React.FC<{initialMode: 'img-to-pdf' | 'pdf-to-img'}> 
       }
     } catch (err) {
       extracted.forEach((page) => URL.revokeObjectURL(page.previewUrl));
-      setError(err instanceof Error ? err.message : 'Failed to parse PDF document.');
+      if (isMountedRef.current && extractRunIdRef.current === runId) {
+        setError(err instanceof Error ? err.message : 'Failed to parse PDF document.');
+      }
     } finally {
-      setExtractProgress(null);
+      if (isMountedRef.current && extractRunIdRef.current === runId) {
+        setExtractProgress(null);
+      }
     }
   };
 
   const downloadAllPagesZip = async () => {
-    if (pages.length === 0) return;
-    const zip = new JSZip();
-    const ext = extractFormat === 'image/png' ? 'png' : 'jpg';
-    pages.forEach((p) => {
-      zip.file(`page-${p.pageNumber}.${ext}`, p.blob);
-    });
-    const zipBlob = await zip.generateAsync({type: 'blob'});
-    const url = URL.createObjectURL(zipBlob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${pdfName.replace(/\.pdf$/i, '') || 'pdf'}-pages.zip`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    if (pages.length === 0 || isZipping) return;
+    setIsZipping(true);
+    setError(null);
+    try {
+      const zip = new JSZip();
+      const ext = extractFormat === 'image/png' ? 'png' : 'jpg';
+      pages.forEach((p) => {
+        zip.file(`page-${p.pageNumber}.${ext}`, p.blob);
+      });
+      const zipBlob = await zip.generateAsync({type: 'blob'});
+      const url = URL.createObjectURL(zipBlob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${pdfName.replace(/\.pdf$/i, '') || 'pdf'}-pages.zip`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to build ZIP archive.');
+    } finally {
+      setIsZipping(false);
+    }
   };
 
   return (
@@ -469,12 +498,13 @@ export const PdfToolsPage: React.FC<{initialMode: 'img-to-pdf' | 'pdf-to-img'}> 
                         </button>
                         <button
                           type="button"
+                          disabled={isBuildingPdf}
                           aria-label={`Remove ${item.file.name}`}
                           onClick={() => {
                             URL.revokeObjectURL(item.previewUrl);
                             setImgList((p) => p.filter((x) => x.id !== item.id));
                           }}
-                          className="p-1 text-slate-400 hover:text-red-600"
+                          className="p-1 text-slate-400 hover:text-red-600 disabled:opacity-40"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -534,11 +564,12 @@ export const PdfToolsPage: React.FC<{initialMode: 'img-to-pdf' | 'pdf-to-img'}> 
               {pages.length > 0 && (
                 <button
                   type="button"
+                  disabled={isZipping}
                   onClick={downloadAllPagesZip}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-2 font-semibold text-white hover:bg-emerald-800"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-2 font-semibold text-white hover:bg-emerald-800 disabled:opacity-60"
                 >
                   <Download className="h-3.5 w-3.5" />
-                  Download All ZIP ({pages.length})
+                  {isZipping ? 'Creating ZIP...' : `Download All ZIP (${pages.length})`}
                 </button>
               )}
             </div>

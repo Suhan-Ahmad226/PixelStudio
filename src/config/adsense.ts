@@ -2,18 +2,25 @@ export type AdSlotKey = 'home' | 'tool' | 'content';
 
 export const ADSENSE_PLACEHOLDER_CLIENT_ID = 'ca-pub-XXXXXXXXXXXXXXXX';
 export const ADSENSE_PLACEHOLDER_SLOT_ID = 'XXXXXXXXXX';
+export const ADSENSE_DEFAULT_CLIENT_ID = 'ca-pub-5423492032142984';
 
-const rawEnabled = String(import.meta.env.VITE_ADSENSE_ENABLED ?? 'false').toLowerCase() === 'true';
-const rawClientId = String(import.meta.env.VITE_ADSENSE_CLIENT_ID ?? ADSENSE_PLACEHOLDER_CLIENT_ID).trim();
+const rawClientId = String(
+  import.meta.env.VITE_ADSENSE_CLIENT_ID ?? ADSENSE_DEFAULT_CLIENT_ID
+).trim();
+const envEnabledRaw = import.meta.env.VITE_ADSENSE_ENABLED;
+const rawEnabled =
+  envEnabledRaw === undefined || String(envEnabledRaw).trim() === ''
+    ? /^ca-pub-\d{16}$/.test(rawClientId)
+    : String(envEnabledRaw).toLowerCase() === 'true';
 const rawDevPlaceholders =
   String(import.meta.env.VITE_ADSENSE_DEV_PLACEHOLDERS ?? 'false').toLowerCase() === 'true';
 
 export const ADSENSE_CONFIG = {
   /**
    * Maps directly to GOOGLE_ADSENSE_CLIENT_ID / VITE_ADSENSE_CLIENT_ID.
-   * Remains a placeholder until the owner supplies a verified AdSense publisher ID.
+   * Defaults to the verified BGPic publisher ID matching public/ads.txt.
    */
-  GOOGLE_ADSENSE_CLIENT_ID: rawClientId || ADSENSE_PLACEHOLDER_CLIENT_ID,
+  GOOGLE_ADSENSE_CLIENT_ID: rawClientId || ADSENSE_DEFAULT_CLIENT_ID,
   /**
    * Default manual slot fallback (GOOGLE_ADSENSE_SLOT_ID / VITE_ADSENSE_CONTENT_SLOT_ID).
    */

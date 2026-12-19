@@ -18,8 +18,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  validate:
-    name: Typecheck and production build
+  frontend:
+    name: Typecheck, unit tests, and production build
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -33,8 +33,27 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
-      - name: Typecheck
+      - name: Lint / Typecheck
         run: npm run typecheck
 
-      - name: Build
+      - name: Run unit tests (Vitest)
+        run: npm test
+
+      - name: Build and audit routes
         run: npm run build
+
+  inference-api:
+    name: Optional GPU inference service tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run security and validation tests
+        run: python3 -m unittest discover -s api/inference/tests -v
+
