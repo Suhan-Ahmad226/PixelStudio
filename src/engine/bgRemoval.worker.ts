@@ -39,6 +39,42 @@ interface WorkerPreloadRequest {
 type WorkerRequest = WorkerRunRequest | WorkerPreloadRequest;
 
 const MODEL_CACHE_NAME = 'pixelstudio-onnx-models-v2';
+const LEGACY_WORKBOX_MODEL_CACHE = 'hf-ormbg-models-cache';
+let legacyCacheCleanup: Promise<void> | null = null;
+
+async function getModelCache(): Promise<Cache> {
+  if (typeof caches === 'undefined') {
+    throw new Error('Browser model storage is unavailable.');
+  }
+  if (!legacyCacheCleanup) {
+    legacyCacheCleanup = caches.delete(LEGACY_WORKBOX_MODEL_CACHE).then(() => undefined).catch(() => undefined);
+  }
+  await legacyCacheCleanup;
+  return caches.open(MODEL_CACHE_NAME);
+}
+
+async function trimModelCache(cache: Cache, keepUrl: string): Promise<void> {
+  try {
+    const requests = await cache.keys();
+    const entries = await Promise.all(requests.map(async (request) => {
+      const response = await cache.match(request);
+      return {
+        request,
+        cachedAt: Number(response?.headers.get('x-pixelstudio-cached-at') || 0),
+      };
+    }));
+    entries.sort((a, b) => b.cachedAt - a.cachedAt);
+    const keep = new Set<string>([
+      keepUrl,
+      ...entries.filter((entry) => entry.request.url !== keepUrl).slice(0, 1).map((entry) => entry.request.url),
+    ]);
+    await Promise.all(entries
+      .filter((entry) => !keep.has(entry.request.url))
+      .map((entry) => cache.delete(entry.request)));
+  } catch {
+    // Storage cleanup must never block image processing.
+  }
+}
 const LOCAL_ORT_WASM_BASE = '/ort-wasm/';
 const CDN_ORT_WASM_BASE = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/';
 
@@ -184,7 +220,7 @@ async function fetchModelBytesWithCache(
 ): Promise<Uint8Array> {
   if (typeof caches !== 'undefined') {
     try {
-      const cache = await caches.open(MODEL_CACHE_NAME);
+      const cache = await getModelCache();
       const cached = await cache.match(spec.onnxUrl);
       if (cached && cached.ok) {
         const buf = await cached.arrayBuffer();
@@ -259,11 +295,15 @@ async function fetchModelBytesWithCache(
         spec.onnxUrl,
         new Response(blob, {
           status: 200,
-          headers: {'Content-Type': 'application/octet-stream'},
+          headers: {
+            'Content-Type': 'application/octet-stream',
+            'x-pixelstudio-cached-at': String(Date.now()),
+          },
         })
       );
+      await trimModelCache(cache, spec.onnxUrl);
     } catch {
-      // Ignore quota errors
+      // Ignore quota errors. The current run can still use the downloaded bytes.
     }
   }
 
