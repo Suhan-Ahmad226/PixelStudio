@@ -15,7 +15,7 @@ This is an engineering provenance inventory, not legal advice. Model repository 
 
 The ORMBG and MODNet checksums above are the SHA-256 values published by Hugging Face/Xet for the exact file/revision. They have not been recomputed from bytes downloaded in this workspace. Do not call them locally re-hashed or runtime-verified.
 
-The BiRefNet Lite FP16 file page reports the Xet SHA-256 shown above. The separate FP32 `model.onnx` hash must not be substituted. The manual artifact-verification workflow re-downloads the exact immutable revision and checks the received bytes against this value before the hash is treated as independently reproduced.
+The BiRefNet Lite FP16 file page reports the Xet SHA-256 shown above. The separate FP32 `model.onnx` hash must not be substituted. On 2026-12-19, the GitHub Actions artifact-verification run downloaded the exact immutable revisions for all four registered ONNX files and recomputed SHA-256 over the received bytes. All four values matched the registry.
 
 ## Model policy
 
@@ -26,17 +26,17 @@ The BiRefNet Lite FP16 file page reports the Xet SHA-256 shown above. The separa
 
 ## Remaining release gates
 
-1. Run the manual artifact-verification workflow against all four exact pinned ONNX files and confirm each downloaded byte stream matches its recorded SHA-256.
-2. Runtime SHA-256 verification is enforced before ONNX session creation; artifacts with a missing or mismatched hash are rejected and the router falls back to ORMBG INT8.
-3. Verify ONNX input/output tensor names, dimensions, normalization, output activation and adapter compatibility.
-4. Include MIT/Apache license texts and attribution notices with any self-hosted/redistributed model files.
+1. [x] Download all four exact pinned ONNX artifacts in GitHub Actions and independently recompute SHA-256. All four matched the registry.
+2. [x] Enforce SHA-256 verification before ONNX session creation. Missing or mismatched hashes are rejected and the router falls back to ORMBG INT8.
+3. Verify ONNX input/output tensor names, dimensions, normalization, output activation and adapter compatibility on the deployed ONNX Runtime version.
+4. Include MIT/Apache license texts and attribution notices if model files are self-hosted or redistributed by PixelStudio.
 5. Assemble a consent-cleared paired image/ground-truth matte dataset with at least 10 reviewed pairs per category.
 6. Run repeatable WebGPU/WASM benchmarks on actual Android, iOS, Windows and macOS devices.
-7. Remove `@imgly/background-removal` only after confirming no static, dynamic, worker, test, or build-time references and regenerating the lockfile with Bun.
+7. Complete the `@imgly/background-removal` source/import audit before removing the AGPL-3.0 package and regenerating the lockfile with Bun.
 
 ## Benchmark evidence
 
-The benchmark protocol, CSV schema and empty manifest template are committed. The dataset is not yet populated; no model ranking, quality percentage, or device latency claim is made. Runtime SHA-256 verification is enforced for model downloads and cached artifacts. BiRefNet Lite FP16 now has an upstream-published Xet SHA-256 in the registry; the exact-byte workflow recheck remains pending.
+The benchmark protocol, CSV schema and empty manifest template are committed. The paired dataset is not yet populated; no model ranking, quality percentage, or device latency claim is made. Runtime SHA-256 verification is enforced for model downloads and cached artifacts. GitHub Actions downloaded the four exact pinned ONNX artifacts and verified their SHA-256 values against the registry successfully.
 
 ## Sources
 
