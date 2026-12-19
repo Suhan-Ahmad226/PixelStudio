@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
 
+import {postprocessAlphaOutput} from './matteOutput';
 import {
   COMMERCIAL_MODEL_REGISTRY,
   ExecutionBackend,
@@ -397,25 +398,6 @@ async function ensureSession(
   }
 }
 
-function float16ToFloat32(h: number): number {
-  const s = (h & 0x8000) >> 15;
-  const e = (h & 0x7c00) >> 10;
-  const f = h & 0x03ff;
-  if (e === 0) {
-    return (s ? -1 : 1) * Math.pow(2, -14) * (f / 1024);
-  }
-  if (e === 0x1f) {
-    return f ? NaN : (s ? -1 : 1) * Infinity;
-  }
-  return (s ? -1 : 1) * Math.pow(2, e - 15) * (1 + f / 1024);
-}
-
-function sigmoid(x: number): number {
-  if (x >= 16) return 1;
-  if (x <= -16) return 0;
-  return 1 / (1 + Math.exp(-x));
-}
-
 async function runModelInference(
   session: OrtSessionLike,
   ort: OrtRuntimeLike,
@@ -459,28 +441,8 @@ async function runModelInference(
     const pixels = outW * outH;
     const alphaBytes = new Uint8Array(pixels);
 
-    // Detect if model outputs raw logits outside [0, 1] or spec explicitly requires sigmoid
-    let applySigmoid = spec.outputNeedsSigmoid;
-    if (!applySigmoid && pixels > 0) {
-      const sampleStep = Math.max(1, Math.floor(pixels / 64));
-      for (let i = 0; i < pixels; i += sampleStep) {
-        const v = isFloat16 ? float16ToFloat32(alphaRaw[i]) : alphaRaw[i];
-        if (v < -0.15 || v > 1.15) {
-          applySigmoid = true;
-          break;
-        }
-      }
-    }
-
-    for (let i = 0; i < pixels; i++) {
-      const rawVal = isFloat16 ? float16ToFloat32(alphaRaw[i]) : alphaRaw[i];
-      if (!Number.isFinite(rawVal)) {
-        alphaBytes[i] = 0;
-        continue;
-      }
-      const prob = applySigmoid ? sigmoid(rawVal) : rawVal;
-      alphaBytes[i] = Math.min(255, Math.max(0, Math.round(prob * 255)));
-    }
+    const processedAlpha = postprocessAlphaOutput(alphaRaw, isFloat16, spec.outputPostprocess);
+    alphaBytes.set(processedAlpha);
 
     return {alphaBuffer: alphaBytes.buffer, w: outW, h: outH};
   } finally {
