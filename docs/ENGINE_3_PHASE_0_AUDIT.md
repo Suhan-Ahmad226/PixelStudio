@@ -1,70 +1,60 @@
 # Engine 3.0 Phase 0: Repository and Dependency Audit
 
-Audit base: `main` at `bfa0a8d02f58031f27e95f63ea6daa8de1ef410a`.
+Last reviewed: 2026-12-19.
 
-This is a source-level audit. It does not claim real-device validation, model-weight verification, or commercial legal clearance.
+This is a source and artifact audit. It records completed code-level checks separately from the still-open real-image and device validation gates.
 
 ## Current architecture confirmed in source
 
 | Area | Current implementation | Audit result |
 |---|---|---|
-| Main segmentation | ORMBG INT8 and FP16 model registry | Present |
-| Alternate segmentation | BiRefNet Lite 512 registry entry | Present; benchmark before routing changes |
-| Portrait model | MODNet registry entry | Present; portrait-specific validation required |
-| Runtime | ONNX Runtime Web dynamic imports | Worker imports `onnxruntime-web/webgpu` and `onnxruntime-web/wasm` |
+| Portrait segmentation | ORMBG INT8 / FP16 | Present; upstream RGB 0..1 preprocessing and min-max matte normalization now match reference inference |
+| General-object segmentation | BiRefNet Lite 512 FP16 | Present; routed for known non-human categories on capable WebGPU devices |
+| Portrait refinement | MODNet INT8 | Present; dynamic NCHW input and single-channel output confirmed |
+| Runtime | ONNX Runtime Web 1.21.0 direct dependency | Present |
 | GPU/CPU | WebGPU preferred, WASM fallback | Present in router/worker |
 | Worker | Dedicated module worker | Present |
-| Preprocessing | Aspect-preserving letterbox | Present |
+| Preprocessing | Aspect-preserving letterbox; model-specific normalization | Present |
 | Matte refinement | Guided alpha filtering, mask metrics, cleanup | Present |
 | Quality metrics | MAE, IoU, precision, recall, boundary F1 | Present |
-| Unit tests | Router, matte, preprocessing, quality tests | Present |
+| Model integrity | Four immutable model revisions and SHA-256 | Exact downloaded bytes independently verified in GitHub Actions |
+| ONNX tensor metadata | Input/output names, dtypes, ranks, dimensions and opsets | All four graphs pass the worker contract audit |
+| IMG.LY AGPL dependency | No executable imports found | Package removed from manifest and Bun lockfile |
 | Real benchmark images | No committed paired source/ground-truth dataset found | Missing |
 | Device benchmark | No reproducible Android/iOS/desktop result set found | Missing |
 
-## Findings requiring action
+## Completed findings
 
-### P0: Make ONNX Runtime an explicit direct dependency
+### P0: Direct ONNX Runtime dependency
 
-`src/engine/bgRemoval.worker.ts` imports ONNX Runtime dynamically, but `package.json` does not list `onnxruntime-web` as a direct dependency. The current `bun.lock` contains version `1.21.0` through dependency resolution, but relying on a transitive/peer dependency is fragile.
+`onnxruntime-web: 1.21.0` is declared directly in `package.json` and synchronized in `bun.lock`. Do not upgrade the runtime independently of the worker's WASM asset path.
 
-Status on this branch: addressed. `onnxruntime-web: 1.21.0` is now a direct dependency and the Bun lockfile workspace dependency is synchronized. The Bun workspace name was also aligned with `package.json` (`pixel-studio`). Do not upgrade the runtime independently of the worker's WASM asset path, currently pinned to 1.21.0.
+### P1: Remove unused restricted package
 
-### P1: Remove unused restricted package only after usage audit
+The source audit checked static imports, dynamic imports, re-exports and `require` calls for `@imgly/background-removal`. No executable imports were found. The AGPL-3.0 package was removed using `bun remove`, which regenerated `bun.lock`. Remaining mentions are policy metadata and a Vite exclusion, not package usage.
 
-`package.json` includes `@imgly/background-removal`. The licensing inventory says the wrapper is not part of the default runtime and remains only for compatibility. Before removal, search the complete application for imports and dynamic references. If unused, remove it and regenerate `bun.lock` with Bun rather than hand-editing transitive package records.
+### P1: Verify exact model artifacts and ONNX tensor contracts
 
-### P1: Verify model artifacts, not just metadata
+All four immutable ONNX artifacts were downloaded in GitHub Actions and independently SHA-256 checked against the registry. The ONNX 1.20.1 parser confirmed one RGB NCHW input and one single-channel matte output for each model. Exact names, dtypes, shapes and opsets are recorded in [the artifact verification report](ENGINE_3_MODEL_ARTIFACT_VERIFICATION.md).
 
-For every ONNX model, record:
-- Exact upstream repository and immutable revision/commit.
-- Model-weight license file and attribution notices.
-- SHA-256 of the exact downloaded ONNX artifact.
-- Input/output tensor names, dimensions, normalization and output activation.
-- Redistribution permission for hosted model files.
+### P1: Correct ORMBG preprocessing and routing
 
-A repository-level MIT/Apache license does not automatically prove that every third-party checkpoint or converted ONNX artifact has the same license.
+ORMBG expects RGB values in [0, 1] with no mean/std normalization. Its reference inference min-max normalizes the raw output matte. The registry and worker now implement those rules. Known object/product/animal categories use BiRefNet on capable WebGPU devices; memory-constrained fallbacks disclose that ORMBG is portrait-focused.
 
-### P1: Correct benchmark evidence
+## Remaining production gates
 
-Existing tests use synthetic arrays and verify metric calculations. They do not establish that one model is more accurate than another. Do not publish model rankings, quality percentages or latency claims until a consent-cleared paired dataset and target-device runs exist.
-
-### P2: Reproducible device and performance data
-
-Record browser/OS/device class, WebGPU adapter availability, backend, model revision, cold download, warm inference, post-processing, peak memory where measurable, failures and output dimensions. Report median and p95 separately for cold and warm runs.
+1. Build a consent-cleared paired source-image / ground-truth matte dataset, with category coverage and rights/consent records.
+2. Run model quality evaluation using MAE, IoU, precision, recall and boundary F1. Do not claim a quality ranking before results exist.
+3. Run repeatable WebGPU and WASM performance tests on physical Android, iOS, Windows and macOS devices. Record median and p95, cold and warm runs separately.
+4. Exercise browser inference, cancellation, model fallback, low-memory behavior and output correctness in real browsers.
+5. Link an authorized Vercel project and verify Preview and Production deployment health.
+6. Include complete upstream license texts and notices if PixelStudio begins self-hosting or redistributing model weights.
 
 ## Commercial model policy
 
-- Keep only model artifacts with verified commercial-use and redistribution rights in the default commercial registry.
-- Treat upstream code license, checkpoint license, ONNX conversion license and dataset attribution as separate checks.
-- Do not enable BRIA RMBG 2.0 or any other non-commercial checkpoint in commercial routing without written permission covering the intended use.
-- Keep SAM 2 as a separately evaluated interactive segmentation option; do not imply that an optional server adapter is already wired into browser inference.
-- Do not use the AGPL IMG.LY wrapper in a proprietary hosted deployment without an appropriate commercial license or a reviewed compliance plan.
+- Keep BRIA RMBG 2.0 excluded under CC BY-NC 4.0.
+- Keep BRIA RMBG 3.0 blocked unless a valid commercial license is obtained.
+- Keep SAM 2 as a non-working optional server adapter until prompt-coordinate inference is implemented and tested.
+- Keep model repository licenses, checkpoint rights, ONNX conversion provenance and dataset attribution as separate review items.
 
-## Phase 0 exit criteria
-
-- [x] Direct runtime dependency declared and lockfile consistent.
-- [ ] All imports of the IMG.LY wrapper identified; remove only if unused.
-- [ ] Model artifact revisions, hashes and licenses recorded.
-- [ ] Benchmark dataset manifest and consent/attribution records prepared.
-- [ ] Existing CI passes on this branch.
-- [ ] No claim of production readiness based solely on CI.
+CI success and ONNX metadata checks do not by themselves establish real-world segmentation quality or production readiness.
