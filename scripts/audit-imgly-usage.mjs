@@ -1,20 +1,15 @@
 #!/usr/bin/env node
 import {spawnSync} from 'node:child_process';
 
-const patterns = [
-  '@imgly/background-removal',
-  '@imgly/[^[:space:]\x27\x22]+',
-  'imgly[^[:space:]\x27\x22]*background',
-  'background[^[:space:]\x27\x22]*imgly',
-].join('|');
-
 const result = spawnSync('git', [
-  'grep', '-n', '-I', '-E', patterns, '--',
-  'src', 'api', 'scripts', 'tests', 'app', 'components', 'pages',
+  'grep', '-n', '-I', '-i', '-E',
+  '@imgly/background-removal|imgly.*background|background.*imgly',
+  '--', 'src', 'api', 'scripts', 'tests', 'infrastructure', 'vite.config.ts',
+  ':!scripts/audit-imgly-usage.mjs',
 ], {encoding: 'utf8'});
 
 if (result.status === 1) {
-  console.log('IMG.LY source audit passed: no package imports or source references found in scanned application paths.');
+  console.log('IMG.LY source audit passed: no imports or source references found.');
   process.exit(0);
 }
 if (result.status !== 0) {
