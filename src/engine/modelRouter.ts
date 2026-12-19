@@ -32,7 +32,7 @@ export interface ModelSpec {
   inputDim: number;
   normMean: [number, number, number];
   normStd: [number, number, number];
-  outputNeedsSigmoid: boolean;
+  outputPostprocess: 'min-max' | 'sigmoid' | 'auto';
   defaultInputName: string;
   defaultOutputName: string;
   minRecommendedMemoryGb: number;
@@ -53,9 +53,9 @@ export const COMMERCIAL_MODEL_REGISTRY: Record<ModelId, ModelSpec> = {
     artifactSha256: 'ffbcae62a7b675d616e64cb392ee028786c4cf74f83596590fba13733ef00171',
     approxBytes: 44_310_000,
     inputDim: 1024,
-    normMean: [128, 128, 128],
-    normStd: [256, 256, 256],
-    outputNeedsSigmoid: false,
+    normMean: [0, 0, 0],
+    normStd: [255, 255, 255],
+    outputPostprocess: 'min-max',
     defaultInputName: 'pixel_values',
     defaultOutputName: 'alphas',
     minRecommendedMemoryGb: 2,
@@ -73,9 +73,9 @@ export const COMMERCIAL_MODEL_REGISTRY: Record<ModelId, ModelSpec> = {
     artifactSha256: '06e4236d2c2fae771f56b6e4723b6ed870a554b661ea4da4a74f650bbd53cf57',
     approxBytes: 88_120_000,
     inputDim: 1024,
-    normMean: [128, 128, 128],
-    normStd: [256, 256, 256],
-    outputNeedsSigmoid: false,
+    normMean: [0, 0, 0],
+    normStd: [255, 255, 255],
+    outputPostprocess: 'min-max',
     defaultInputName: 'pixel_values',
     defaultOutputName: 'alphas',
     minRecommendedMemoryGb: 6,
@@ -95,7 +95,7 @@ export const COMMERCIAL_MODEL_REGISTRY: Record<ModelId, ModelSpec> = {
     inputDim: 512,
     normMean: [123.675, 116.28, 103.53], // ImageNet [0.485, 0.456, 0.406] * 255
     normStd: [58.395, 57.12, 57.375], // ImageNet [0.229, 0.224, 0.225] * 255
-    outputNeedsSigmoid: true,
+    outputPostprocess: 'sigmoid',
     defaultInputName: 'input_image',
     defaultOutputName: 'output_image',
     minRecommendedMemoryGb: 4,
@@ -116,7 +116,7 @@ export const COMMERCIAL_MODEL_REGISTRY: Record<ModelId, ModelSpec> = {
     inputDim: 512,
     normMean: [127.5, 127.5, 127.5],
     normStd: [127.5, 127.5, 127.5],
-    outputNeedsSigmoid: false,
+    outputPostprocess: 'auto',
     defaultInputName: 'input',
     defaultOutputName: 'output',
     minRecommendedMemoryGb: 2,
