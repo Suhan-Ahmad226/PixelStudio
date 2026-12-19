@@ -10,12 +10,12 @@ This is an engineering provenance inventory, not legal advice. Model repository 
 |---|---|---|---|---|---|
 | ORMBG INT8 | `c491647edeccbd2729873e962c5af52aadeb8ffc` | `onnx/model_quantized.onnx` | `ffbcae62a7b675d616e64cb392ee028786c4cf74f83596590fba13733ef00171` | Apache-2.0 model card | Revision and published file hash recorded |
 | ORMBG FP16 | `c491647edeccbd2729873e962c5af52aadeb8ffc` | `onnx/model_fp16.onnx` | `06e4236d2c2fae771f56b6e4723b6ed870a554b661ea4da4a74f650bbd53cf57` | Apache-2.0 model card | Revision and published LFS hash recorded |
-| BiRefNet Lite 512 FP16 | `962e67969ec6acec9c19fab76acee4f5e22e990c` | `onnx/model_fp16.onnx` | Not independently recorded for this FP16 file | MIT; model card explicitly covers ONNX weights and redistribution with notices | Revision pinned; exact FP16 hash still outstanding |
+| BiRefNet Lite 512 FP16 | `962e67969ec6acec9c19fab76acee4f5e22e990c` | `onnx/model_fp16.onnx` | `eff9216bb2f9d3f023d9c2b7196845a7485739ab1f231593633e4d2344ffc516` | MIT; model card explicitly covers ONNX weights and redistribution with notices | Upstream Xet SHA-256 recorded; exact-byte CI recheck pending |
 | MODNet INT8 | `c61fb909bcae504ff5af27da3d1b41ef50f0416b` | `onnx/model_quantized.onnx` | `92e49898c3e05a6d7a944fc67a8cb87c4aad754ffb6ebd949528c7d1105fee3a` | Apache-2.0 model card | Revision and published file hash recorded |
 
 The ORMBG and MODNet checksums above are the SHA-256 values published by Hugging Face/Xet for the exact file/revision. They have not been recomputed from bytes downloaded in this workspace. Do not call them locally re-hashed or runtime-verified.
 
-BiRefNet's model repository also publishes a hash for its FP32 `model.onnx` in a separate mirror, but that is not the FP16 file used by PixelStudio. It must not be substituted.
+The BiRefNet Lite FP16 file page reports the Xet SHA-256 shown above. The separate FP32 `model.onnx` hash must not be substituted. The manual artifact-verification workflow re-downloads the exact immutable revision and checks the received bytes against this value before the hash is treated as independently reproduced.
 
 ## Model policy
 
@@ -26,8 +26,8 @@ BiRefNet's model repository also publishes a hash for its FP32 `model.onnx` in a
 
 ## Remaining release gates
 
-1. Download the exact pinned ONNX files and recompute SHA-256 in a controlled build environment.
-2. Recompute the upstream-published hashes from exact downloaded bytes in a controlled environment. Runtime SHA-256 verification is now enforced before ONNX session creation; artifacts without a recorded hash are rejected and fall back to the verified ORMBG INT8 model.
+1. Run the manual artifact-verification workflow against all four exact pinned ONNX files and confirm each downloaded byte stream matches its recorded SHA-256.
+2. Runtime SHA-256 verification is enforced before ONNX session creation; artifacts with a missing or mismatched hash are rejected and the router falls back to ORMBG INT8.
 3. Verify ONNX input/output tensor names, dimensions, normalization, output activation and adapter compatibility.
 4. Include MIT/Apache license texts and attribution notices with any self-hosted/redistributed model files.
 5. Assemble a consent-cleared paired image/ground-truth matte dataset with at least 10 reviewed pairs per category.
@@ -36,7 +36,7 @@ BiRefNet's model repository also publishes a hash for its FP32 `model.onnx` in a
 
 ## Benchmark evidence
 
-The benchmark protocol, CSV schema and empty manifest template are committed. The dataset is not yet populated; no model ranking, quality percentage, or device latency claim is made. Runtime SHA-256 verification is enforced for model downloads and cached artifacts. BiRefNet Lite FP16 currently has no recorded exact-file hash and is therefore rejected by the worker until one is independently established.
+The benchmark protocol, CSV schema and empty manifest template are committed. The dataset is not yet populated; no model ranking, quality percentage, or device latency claim is made. Runtime SHA-256 verification is enforced for model downloads and cached artifacts. BiRefNet Lite FP16 now has an upstream-published Xet SHA-256 in the registry; the exact-byte workflow recheck remains pending.
 
 ## Sources
 

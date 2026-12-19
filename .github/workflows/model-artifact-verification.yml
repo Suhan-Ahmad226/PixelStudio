@@ -1,6 +1,9 @@
 name: Verify pinned model artifacts
 
 on:
+  push:
+    branches:
+      - fix/birefnet-fp16-integrity-hash
   workflow_dispatch:
     inputs:
       model:
