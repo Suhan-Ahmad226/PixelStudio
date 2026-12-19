@@ -79,7 +79,7 @@ def validate(model_id: str, spec: dict, model_path: Path) -> dict:
     shape = inputs[0]["shape"]
     if len(shape) != 4:
         raise RuntimeError(f"{model_id}: expected NCHW rank-4 input, got {shape}")
-    if shape[0] not in (1, "?") or shape[1] not in (3, "?"):
+    if (isinstance(shape[0], int) and shape[0] != 1) or (isinstance(shape[1], int) and shape[1] != 3):
         raise RuntimeError(f"{model_id}: expected batch=1 and RGB channels=3, got {shape}")
     for axis in (2, 3):
         value = shape[axis]
@@ -90,9 +90,9 @@ def validate(model_id: str, spec: dict, model_path: Path) -> dict:
     out_shape = outputs[0]["shape"]
     if len(out_shape) not in (3, 4):
         raise RuntimeError(f"{model_id}: worker expects a single alpha matte output, got {out_shape}")
-    if len(out_shape) == 4 and out_shape[1] not in (1, "?"):
+    if len(out_shape) == 4 and isinstance(out_shape[1], int) and out_shape[1] != 1:
         raise RuntimeError(f"{model_id}: first output is not a single-channel alpha matte: {out_shape}")
-    if len(out_shape) == 3 and out_shape[0] not in (1, "?"):
+    if len(out_shape) == 3 and isinstance(out_shape[0], int) and out_shape[0] != 1:
         raise RuntimeError(f"{model_id}: first output is not a single-channel alpha matte: {out_shape}")
     return {
         "model": model_id,
