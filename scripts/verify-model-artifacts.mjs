@@ -13,7 +13,7 @@ const artifacts = {
   },
   'birefnet-lite-512-fp16': {
     url: 'https://huggingface.co/studioludens/birefnet-lite-512/resolve/962e67969ec6acec9c19fab76acee4f5e22e990c/onnx/model_fp16.onnx',
-    expectedSha256: null,
+    expectedSha256: 'eff9216bb2f9d3f023d9c2b7196845a7485739ab1f231593633e4d2344ffc516',
     minBytes: 10_000_000,
   },
   'modnet-int8': {
