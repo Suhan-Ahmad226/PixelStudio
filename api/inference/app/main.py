@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from .routers.segment import router as segment_router
+from .routers.ocr import router as ocr_router
 from .security.validation import parse_allowed_origins
 
 app = FastAPI(
@@ -53,3 +54,4 @@ def health_check() -> JSONResponse:
 
 
 app.include_router(segment_router)
+app.include_router(ocr_router)
