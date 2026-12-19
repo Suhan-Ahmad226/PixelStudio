@@ -1,0 +1,43 @@
+name: Engine 3.0 ONNX tensor contract audit
+
+on:
+  push:
+    branches:
+      - feat/engine3-tensor-and-license-audit
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Model to inspect
+        required: true
+        type: choice
+        default: all
+        options:
+          - all
+          - ormbg-quantized
+          - ormbg-fp16
+          - birefnet-lite-512
+          - modnet-portrait
+
+permissions:
+  contents: read
+
+concurrency:
+  group: engine3-onnx-contract-audit
+  cancel-in-progress: false
+
+jobs:
+  inspect:
+    name: Inspect exact ONNX input/output tensor metadata
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install ONNX parser
+        run: python -m pip install --disable-pip-version-check "onnx==1.20.1"
+      - name: Download, hash and inspect exact artifacts
+        env:
+          MODEL: ${{ inputs.model || 'all' }}
+        run: python scripts/audit-onnx-tensor-contract.py
