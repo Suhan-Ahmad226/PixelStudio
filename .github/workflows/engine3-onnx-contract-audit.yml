@@ -3,7 +3,11 @@ name: Engine 3.0 ONNX tensor contract audit
 on:
   push:
     branches:
+      - main
       - feat/engine3-tensor-and-license-audit
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
     inputs:
       model:
