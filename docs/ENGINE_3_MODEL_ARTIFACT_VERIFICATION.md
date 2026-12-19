@@ -1,0 +1,45 @@
+# PixelStudio Engine 3.0: Model Artifact Verification
+
+Last reviewed: 2026-12-19
+
+This is an engineering provenance inventory, not legal advice. Model repository licenses and exact artifact hashes are tracked separately.
+
+## Browser model artifacts
+
+| Registry ID | Pinned revision | Artifact | SHA-256 | License evidence | Status |
+|---|---|---|---|---|---|
+| ORMBG INT8 | `c491647edeccbd2729873e962c5af52aadeb8ffc` | `onnx/model_quantized.onnx` | `ffbcae62a7b675d616e64cb392ee028786c4cf74f83596590fba13733ef00171` | Apache-2.0 model card | Revision and published file hash recorded |
+| ORMBG FP16 | `c491647edeccbd2729873e962c5af52aadeb8ffc` | `onnx/model_fp16.onnx` | `06e4236d2c2fae771f56b6e4723b6ed870a554b661ea4da4a74f650bbd53cf57` | Apache-2.0 model card | Revision and published LFS hash recorded |
+| BiRefNet Lite 512 FP16 | `962e67969ec6acec9c19fab76acee4f5e22e990c` | `onnx/model_fp16.onnx` | Not independently recorded for this FP16 file | MIT; model card explicitly covers ONNX weights and redistribution with notices | Revision pinned; exact FP16 hash still outstanding |
+| MODNet INT8 | `c61fb909bcae504ff5af27da3d1b41ef50f0416b` | `onnx/model_quantized.onnx` | `92e49898c3e05a6d7a944fc67a8cb87c4aad754ffb6ebd949528c7d1105fee3a` | Apache-2.0 model card | Revision and published file hash recorded |
+
+The ORMBG and MODNet checksums above are the SHA-256 values published by Hugging Face/Xet for the exact file/revision. They have not been recomputed from bytes downloaded in this workspace. Do not call them locally re-hashed or runtime-verified.
+
+BiRefNet's model repository also publishes a hash for its FP32 `model.onnx` in a separate mirror, but that is not the FP16 file used by PixelStudio. It must not be substituted.
+
+## Model policy
+
+- Keep BRIA RMBG 2.0 excluded from commercial routing under CC BY-NC 4.0.
+- Keep BRIA RMBG 3.0 blocked unless a valid commercial license is obtained.
+- SAM 2 is not an available working engine until its prompt-coordinate runner is implemented and tested.
+- The `@imgly/background-removal` dependency is AGPL-3.0. Its imports/references and lockfile entry require a full source audit before removal; do not assume the package is unused.
+
+## Remaining release gates
+
+1. Download the exact pinned ONNX files and recompute SHA-256 in a controlled build environment.
+2. Recompute the upstream-published hashes from exact downloaded bytes in a controlled environment. Runtime SHA-256 verification is now enforced before ONNX session creation; artifacts without a recorded hash are rejected and fall back to the verified ORMBG INT8 model.
+3. Verify ONNX input/output tensor names, dimensions, normalization, output activation and adapter compatibility.
+4. Include MIT/Apache license texts and attribution notices with any self-hosted/redistributed model files.
+5. Assemble a consent-cleared paired image/ground-truth matte dataset with at least 10 reviewed pairs per category.
+6. Run repeatable WebGPU/WASM benchmarks on actual Android, iOS, Windows and macOS devices.
+7. Remove `@imgly/background-removal` only after confirming no static, dynamic, worker, test, or build-time references and regenerating the lockfile with Bun.
+
+## Benchmark evidence
+
+The benchmark protocol, CSV schema and empty manifest template are committed. The dataset is not yet populated; no model ranking, quality percentage, or device latency claim is made. Runtime SHA-256 verification is enforced for model downloads and cached artifacts. BiRefNet Lite FP16 currently has no recorded exact-file hash and is therefore rejected by the worker until one is independently established.
+
+## Sources
+
+- ORMBG model repository: https://huggingface.co/onnx-community/ormbg-ONNX
+- BiRefNet Lite 512 model repository: https://huggingface.co/studioludens/birefnet-lite-512
+- MODNet model repository: https://huggingface.co/Xenova/modnet

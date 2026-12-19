@@ -26,6 +26,8 @@ export interface ModelSpec {
   commercialUseAllowed: true;
   repositoryUrl: string;
   onnxUrl: string;
+  artifactRevision: string;
+  artifactSha256?: string;
   approxBytes: number;
   inputDim: number;
   normMean: [number, number, number];
@@ -46,7 +48,9 @@ export const COMMERCIAL_MODEL_REGISTRY: Record<ModelId, ModelSpec> = {
     license: 'Apache-2.0',
     commercialUseAllowed: true,
     repositoryUrl: 'https://huggingface.co/onnx-community/ormbg-ONNX',
-    onnxUrl: 'https://huggingface.co/onnx-community/ormbg-ONNX/resolve/main/onnx/model_quantized.onnx',
+    onnxUrl: 'https://huggingface.co/onnx-community/ormbg-ONNX/resolve/c491647edeccbd2729873e962c5af52aadeb8ffc/onnx/model_quantized.onnx',
+    artifactRevision: 'c491647edeccbd2729873e962c5af52aadeb8ffc',
+    artifactSha256: 'ffbcae62a7b675d616e64cb392ee028786c4cf74f83596590fba13733ef00171',
     approxBytes: 44_310_000,
     inputDim: 1024,
     normMean: [128, 128, 128],
@@ -64,7 +68,9 @@ export const COMMERCIAL_MODEL_REGISTRY: Record<ModelId, ModelSpec> = {
     license: 'Apache-2.0',
     commercialUseAllowed: true,
     repositoryUrl: 'https://huggingface.co/onnx-community/ormbg-ONNX',
-    onnxUrl: 'https://huggingface.co/onnx-community/ormbg-ONNX/resolve/main/onnx/model_fp16.onnx',
+    onnxUrl: 'https://huggingface.co/onnx-community/ormbg-ONNX/resolve/c491647edeccbd2729873e962c5af52aadeb8ffc/onnx/model_fp16.onnx',
+    artifactRevision: 'c491647edeccbd2729873e962c5af52aadeb8ffc',
+    artifactSha256: '06e4236d2c2fae771f56b6e4723b6ed870a554b661ea4da4a74f650bbd53cf57',
     approxBytes: 88_120_000,
     inputDim: 1024,
     normMean: [128, 128, 128],
@@ -82,8 +88,9 @@ export const COMMERCIAL_MODEL_REGISTRY: Record<ModelId, ModelSpec> = {
     license: 'MIT',
     commercialUseAllowed: true,
     repositoryUrl: 'https://huggingface.co/studioludens/birefnet-lite-512',
-    onnxUrl: 'https://huggingface.co/studioludens/birefnet-lite-512/resolve/main/onnx/model_fp16.onnx',
-    approxBytes: 92_000_000,
+    onnxUrl: 'https://huggingface.co/studioludens/birefnet-lite-512/resolve/962e67969ec6acec9c19fab76acee4f5e22e990c/onnx/model_fp16.onnx',
+    artifactRevision: '962e67969ec6acec9c19fab76acee4f5e22e990c',
+    approxBytes: 94_000_000,
     inputDim: 512,
     normMean: [123.675, 116.28, 103.53], // ImageNet [0.485, 0.456, 0.406] * 255
     normStd: [58.395, 57.12, 57.375], // ImageNet [0.229, 0.224, 0.225] * 255
@@ -101,8 +108,10 @@ export const COMMERCIAL_MODEL_REGISTRY: Record<ModelId, ModelSpec> = {
     license: 'Apache-2.0',
     commercialUseAllowed: true,
     repositoryUrl: 'https://huggingface.co/Xenova/modnet',
-    onnxUrl: 'https://huggingface.co/Xenova/modnet/resolve/main/onnx/model_quantized.onnx',
-    approxBytes: 6_640_000,
+    onnxUrl: 'https://huggingface.co/Xenova/modnet/resolve/c61fb909bcae504ff5af27da3d1b41ef50f0416b/onnx/model_quantized.onnx',
+    artifactRevision: 'c61fb909bcae504ff5af27da3d1b41ef50f0416b',
+    artifactSha256: '92e49898c3e05a6d7a944fc67a8cb87c4aad754ffb6ebd949528c7d1105fee3a',
+    approxBytes: 6_632_188,
     inputDim: 512,
     normMean: [127.5, 127.5, 127.5],
     normStd: [127.5, 127.5, 127.5],

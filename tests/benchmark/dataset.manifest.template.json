@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "datasetName": "pixelstudio-bg-removal-eval",
+  "status": "template-no-fixtures-yet",
+  "maskConvention": {
+    "format": "grayscale PNG",
+    "white": "foreground opaque",
+    "black": "background transparent",
+    "gray": "partial alpha"
+  },
+  "categories": [
+    "portrait-hair",
+    "ecommerce-product",
+    "animal-fur",
+    "translucent-object",
+    "complex-silhouette",
+    "multi-object",
+    "low-light-blur",
+    "aspect-ratio"
+  ],
+  "fixtures": [],
+  "fixtureSchema": {
+    "id": "stable-fixture-id",
+    "category": "one category above",
+    "source": "relative path or licensed source URL",
+    "groundTruth": "relative path to reviewed grayscale PNG",
+    "sourceSha256": "sha256 hex",
+    "groundTruthSha256": "sha256 hex",
+    "license": "license identifier or explicit permission record",
+    "attribution": "required attribution text or source",
+    "consentRecord": "permission/consent reference when applicable",
+    "notes": "non-identifying technical notes"
+  }
+}

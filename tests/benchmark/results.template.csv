@@ -1,0 +1,1 @@
+timestamp,fixture_id,category,source_sha256,mask_sha256,model_id,model_revision,backend,device_class,device_model,browser,os,image_width,image_height,cold_download_ms,preprocess_ms,inference_ms,postprocess_ms,total_ms,peak_memory_mb,mae,iou,precision,recall,boundary_f1,success,error_code
