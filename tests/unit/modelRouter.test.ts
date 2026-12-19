@@ -95,6 +95,24 @@ describe('modelRouter', () => {
     expect(plan.disclosureNote).toBeTruthy();
   });
 
+  it('uses WebGPU on supported mobile devices while retaining a memory-safe model', () => {
+    const mobileGpu: DeviceCapabilities = {
+      ...MOBILE_LOW_MEM,
+      hasWebGpu: true,
+      webGpuAdapterName: 'Mobile GPU',
+    };
+    const plan = selectModelPlan({
+      routingMode: 'auto',
+      imageWidth: 1080,
+      imageHeight: 1920,
+      hasHumanSubject: false,
+      categoryHint: 'product',
+      capabilities: mobileGpu,
+    });
+    expect(plan.primaryModel.id).toBe('ormbg-quantized');
+    expect(plan.preferredBackend).toBe('webgpu');
+  });
+
   it('honors manual model selection and warns when device memory is below recommended', () => {
     const plan = selectModelPlan({
       routingMode: 'manual',

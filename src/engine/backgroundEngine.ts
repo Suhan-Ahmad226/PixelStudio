@@ -16,6 +16,7 @@ import {
   detectDeviceCapabilities,
   selectModelPlan,
 } from './modelRouter';
+import {calculateLetterboxRect} from './imagePreprocessing';
 import {
   SubjectFocusMode,
   VisionAnalysisResult,
@@ -211,7 +212,11 @@ export function preloadBackgroundRemovalEngine(
   quality: BgQualityMode = 'fast',
   _includePortrait = false
 ): void {
-  preloadVisionDetectors();
+  // Do not fetch MediaPipe assets for the default fast path. Vision models are
+  // preloaded only when a quality run or explicit portrait workflow can use them.
+  if (quality === 'hd' || _includePortrait) {
+    preloadVisionDetectors();
+  }
   void detectDeviceCapabilities().then((caps) => {
     if (caps.lowMemory) return;
     const plan = selectModelPlan({
@@ -263,55 +268,21 @@ function preparePaddedModelInput(
   origH: number,
   inferDim: number
 ): {rgba: Uint8ClampedArray; padRect: PadRect} {
-  const aspect = origW / Math.max(1, origH);
-  const needsAspectPreserve = aspect < 0.72 || aspect > 1.38;
-
   const canvas = document.createElement('canvas');
   canvas.width = inferDim;
   canvas.height = inferDim;
   const ctx = canvas.getContext('2d', {willReadFrequently: true});
   if (!ctx) throw new Error('Canvas context unavailable.');
 
+  // Preserve source geometry for every aspect ratio. Stretching near-square
+  // images distorts silhouettes and makes the model's foreground matte worse.
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, inferDim, inferDim);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
 
-  let padRect: PadRect = {x: 0, y: 0, w: inferDim, h: inferDim};
-
-  if (needsAspectPreserve) {
-    // Ultra-fast 2-step downscale->upscale soft backdrop (~1ms vs 300-600ms for CPU ctx.filter blur)
-    const tinyW = 24;
-    const tinyH = 24;
-    const tinyCanvas = document.createElement('canvas');
-    tinyCanvas.width = tinyW;
-    tinyCanvas.height = tinyH;
-    const tCtx = tinyCanvas.getContext('2d');
-    if (tCtx) {
-      const coverScale = Math.max(tinyW / origW, tinyH / origH);
-      const covW = origW * coverScale;
-      const covH = origH * coverScale;
-      tCtx.fillStyle = '#ffffff';
-      tCtx.fillRect(0, 0, tinyW, tinyH);
-      tCtx.drawImage(sourceImage, (tinyW - covW) / 2, (tinyH - covH) / 2, covW, covH);
-      ctx.drawImage(tinyCanvas, 0, 0, inferDim, inferDim);
-      tinyCanvas.width = 0;
-      tinyCanvas.height = 0;
-    } else {
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, inferDim, inferDim);
-    }
-
-    const fitScale = Math.min(inferDim / origW, inferDim / origH);
-    const drawW = Math.max(1, Math.round(origW * fitScale));
-    const drawH = Math.max(1, Math.round(origH * fitScale));
-    const drawX = Math.floor((inferDim - drawW) / 2);
-    const drawY = Math.floor((inferDim - drawH) / 2);
-    ctx.drawImage(sourceImage, drawX, drawY, drawW, drawH);
-    padRect = {x: drawX, y: drawY, w: drawW, h: drawH};
-  } else {
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, inferDim, inferDim);
-    ctx.drawImage(sourceImage, 0, 0, inferDim, inferDim);
-  }
+  const padRect = calculateLetterboxRect(origW, origH, inferDim);
+  ctx.drawImage(sourceImage, padRect.x, padRect.y, padRect.w, padRect.h);
 
   const rgba = new Uint8ClampedArray(ctx.getImageData(0, 0, inferDim, inferDim).data);
   canvas.width = 0;
@@ -399,12 +370,25 @@ function prepareRoiInput(
   ctx.fillRect(0, 0, inferDim, inferDim);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(sourceImage, sx, sy, sw, sh, 0, 0, inferDim, inferDim);
+  // Keep the ROI crop's original geometry. Stretching a portrait or landscape
+  // crop into a square can distort the subject and degrade the refinement matte.
+  const padRect = calculateLetterboxRect(sw, sh, inferDim);
+  ctx.drawImage(
+    sourceImage,
+    sx,
+    sy,
+    sw,
+    sh,
+    padRect.x,
+    padRect.y,
+    padRect.w,
+    padRect.h
+  );
 
   const rgba = new Uint8ClampedArray(ctx.getImageData(0, 0, inferDim, inferDim).data);
   canvas.width = 0;
   canvas.height = 0;
-  return {rgba, width: inferDim, height: inferDim};
+  return {rgba, width: inferDim, height: inferDim, padRect};
 }
 
 function captureGuideRgba(
@@ -488,7 +472,7 @@ async function dispatchWorkerInference(
     primaryRgba: Uint8ClampedArray;
     primaryDim: number;
     fallbackInput: {rgba: Uint8ClampedArray; dim: number} | null;
-    roiInput: {rgba: Uint8ClampedArray; width: number; height: number} | null;
+    roiInput: {rgba: Uint8ClampedArray; width: number; height: number; padRect: PadRect} | null;
     secondaryInput: {rgba: Uint8ClampedArray; width: number; height: number} | null;
     onRawProgress: (key: string, current: number, total: number) => void;
     signal?: AbortSignal;
@@ -609,19 +593,24 @@ export async function runLocalAiBackgroundRemoval(
     const origW = Math.max(1, sourceImage.naturalWidth || sourceImage.width || 1024);
     const origH = Math.max(1, sourceImage.naturalHeight || sourceImage.height || 1024);
 
-    // Kick off MediaPipe face/object scan immediately in PARALLEL with ONNX worker startup
-    const analysisPromise: Promise<VisionAnalysisResult> = analyzeImageSubjects(sourceImage)
-      .then((res) => {
-        options?.onVisionAnalysis?.(res);
-        return res;
-      })
-      .catch(() => ({
-        faces: [],
-        objects: [],
-        hasHumanSubject: focusMode === 'portrait',
-        primarySubjectBox: null,
-        summaryLabel: 'Auto Subject Segmentation',
-      }));
+    // Vision analysis is useful for explicit quality/subject modes, but running it
+    // for every automatic cutout adds CPU work and can delay the final result.
+    const emptyAnalysis: VisionAnalysisResult = {
+      faces: [],
+      objects: [],
+      hasHumanSubject: focusMode === 'portrait',
+      primarySubjectBox: null,
+      summaryLabel: 'Automatic segmentation',
+    };
+    const shouldAnalyzeVision = routingMode === 'quality' || focusMode !== 'auto';
+    const analysisPromise: Promise<VisionAnalysisResult> = shouldAnalyzeVision
+      ? analyzeImageSubjects(sourceImage)
+          .then((res) => {
+            options?.onVisionAnalysis?.(res);
+            return res;
+          })
+          .catch(() => emptyAnalysis)
+      : Promise.resolve(emptyAnalysis);
 
     const caps = await capsPromise;
     if (options?.signal?.aborted) {
@@ -835,7 +824,12 @@ export async function runLocalAiBackgroundRemoval(
         new Uint8Array(inferRes.roiAlphaBuffer),
         inferRes.roiW,
         inferRes.roiH,
-        {x: 0, y: 0, w: inferRes.roiW, h: inferRes.roiH},
+        {
+          x: (roiInput!.padRect.x / roiInput!.width) * inferRes.roiW,
+          y: (roiInput!.padRect.y / roiInput!.height) * inferRes.roiH,
+          w: (roiInput!.padRect.w / roiInput!.width) * inferRes.roiW,
+          h: (roiInput!.padRect.h / roiInput!.height) * inferRes.roiH,
+        },
         rw,
         rh
       );

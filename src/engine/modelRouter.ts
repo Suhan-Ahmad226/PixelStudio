@@ -144,7 +144,6 @@ export interface RouteRequest {
   hasHumanSubject: boolean;
   categoryHint: ImageCategoryHint;
   capabilities: DeviceCapabilities;
-  remoteGpuEnabled?: boolean;
 }
 
 export interface RoutePlan {
@@ -227,11 +226,9 @@ export function resetCapabilitiesCacheForTests(): void {
  */
 export function selectModelPlan(req: RouteRequest): RoutePlan {
   const {capabilities, routingMode, manualModelId, hasHumanSubject, categoryHint} = req;
-  const preferredBackend: ExecutionBackend = req.remoteGpuEnabled
-    ? 'remote-gpu'
-    : capabilities.hasWebGpu && !capabilities.isMobile
-      ? 'webgpu'
-      : 'wasm';
+  // Remote GPU is not implemented in this browser-only build. Never route to a
+  // backend the worker cannot execute; use verified WebGPU or local WASM only.
+  const preferredBackend: ExecutionBackend = capabilities.hasWebGpu ? 'webgpu' : 'wasm';
   const fallbackBackend: ExecutionBackend = 'wasm';
   const maxMaskDim =
     routingMode === 'fast' || capabilities.lowMemory
