@@ -122,20 +122,6 @@ export default defineConfig(({mode}) => {
               },
             },
             {
-              urlPattern: /^https:\/\/(?:huggingface\.co|cas-bridge\.xethub\.hf\.co|cdn-lfs[^/]*\.hf\.co)\/.*/i,
-              handler: 'CacheFirst',
-              options: {
-                cacheName: 'hf-ormbg-models-cache',
-                expiration: {
-                  maxEntries: 20,
-                  maxAgeSeconds: 60 * 60 * 24 * 30,
-                },
-                cacheableResponse: {
-                  statuses: [0, 200],
-                },
-              },
-            },
-            {
               urlPattern: /^https:\/\/storage\.googleapis\.com\/mediapipe-models\/.*/i,
               handler: 'CacheFirst',
               options: {
