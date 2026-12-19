@@ -32,7 +32,7 @@ export interface ModelSpec {
   inputDim: number;
   normMean: [number, number, number];
   normStd: [number, number, number];
-  outputNeedsSigmoid: boolean;
+  outputPostprocess: 'min-max' | 'sigmoid' | 'auto';
   defaultInputName: string;
   defaultOutputName: string;
   minRecommendedMemoryGb: number;
@@ -53,13 +53,13 @@ export const COMMERCIAL_MODEL_REGISTRY: Record<ModelId, ModelSpec> = {
     artifactSha256: 'ffbcae62a7b675d616e64cb392ee028786c4cf74f83596590fba13733ef00171',
     approxBytes: 44_310_000,
     inputDim: 1024,
-    normMean: [128, 128, 128],
-    normStd: [256, 256, 256],
-    outputNeedsSigmoid: false,
+    normMean: [0, 0, 0],
+    normStd: [255, 255, 255],
+    outputPostprocess: 'min-max',
     defaultInputName: 'pixel_values',
     defaultOutputName: 'alphas',
     minRecommendedMemoryGb: 2,
-    bestFor: 'General subjects, products, animals, vehicles, and mobile/low-RAM devices',
+    bestFor: 'Human subjects and portraits, including memory-constrained devices',
   },
   'ormbg-fp16': {
     id: 'ormbg-fp16',
@@ -73,9 +73,9 @@ export const COMMERCIAL_MODEL_REGISTRY: Record<ModelId, ModelSpec> = {
     artifactSha256: '06e4236d2c2fae771f56b6e4723b6ed870a554b661ea4da4a74f650bbd53cf57',
     approxBytes: 88_120_000,
     inputDim: 1024,
-    normMean: [128, 128, 128],
-    normStd: [256, 256, 256],
-    outputNeedsSigmoid: false,
+    normMean: [0, 0, 0],
+    normStd: [255, 255, 255],
+    outputPostprocess: 'min-max',
     defaultInputName: 'pixel_values',
     defaultOutputName: 'alphas',
     minRecommendedMemoryGb: 6,
@@ -95,7 +95,7 @@ export const COMMERCIAL_MODEL_REGISTRY: Record<ModelId, ModelSpec> = {
     inputDim: 512,
     normMean: [123.675, 116.28, 103.53], // ImageNet [0.485, 0.456, 0.406] * 255
     normStd: [58.395, 57.12, 57.375], // ImageNet [0.229, 0.224, 0.225] * 255
-    outputNeedsSigmoid: true,
+    outputPostprocess: 'sigmoid',
     defaultInputName: 'input_image',
     defaultOutputName: 'output_image',
     minRecommendedMemoryGb: 4,
@@ -116,7 +116,7 @@ export const COMMERCIAL_MODEL_REGISTRY: Record<ModelId, ModelSpec> = {
     inputDim: 512,
     normMean: [127.5, 127.5, 127.5],
     normStd: [127.5, 127.5, 127.5],
-    outputNeedsSigmoid: false,
+    outputPostprocess: 'auto',
     defaultInputName: 'input',
     defaultOutputName: 'output',
     minRecommendedMemoryGb: 2,
@@ -248,6 +248,8 @@ export function selectModelPlan(req: RouteRequest): RoutePlan {
         : 1024;
   const isPortrait =
     categoryHint === 'portrait' || (categoryHint === 'auto' && hasHumanSubject);
+  const isGeneralObjectCategory =
+    categoryHint === 'object' || categoryHint === 'product' || categoryHint === 'animal' || categoryHint === 'complex';
 
   let primaryModel = COMMERCIAL_MODEL_REGISTRY['ormbg-quantized'];
   let secondaryPortraitRefiner: ModelSpec | null = null;
@@ -267,26 +269,31 @@ export function selectModelPlan(req: RouteRequest): RoutePlan {
   } else if (routingMode === 'fast') {
     primaryModel = COMMERCIAL_MODEL_REGISTRY['ormbg-quantized'];
     secondaryPortraitRefiner = null;
+    if (isGeneralObjectCategory) {
+      disclosureNote = 'Fast mode uses the lightweight ORMBG model, which is optimized for people and may be less accurate on general objects.';
+    }
   } else if (routingMode === 'quality') {
     if (capabilities.canRunHeavyFp16) {
-      primaryModel =
-        categoryHint === 'complex'
-          ? COMMERCIAL_MODEL_REGISTRY['birefnet-lite-512']
-          : COMMERCIAL_MODEL_REGISTRY['ormbg-fp16'];
+      primaryModel = isGeneralObjectCategory
+        ? COMMERCIAL_MODEL_REGISTRY['birefnet-lite-512']
+        : COMMERCIAL_MODEL_REGISTRY['ormbg-fp16'];
     } else {
       primaryModel = COMMERCIAL_MODEL_REGISTRY['ormbg-quantized'];
-      disclosureNote =
-        'Using memory-safe quantized precision on this device to prevent browser crashes.';
+      disclosureNote = isGeneralObjectCategory
+        ? 'This device is using the lightweight portrait-focused ORMBG fallback; general-object cutouts may be less accurate.'
+        : 'Using memory-safe quantized precision on this device to prevent browser crashes.';
     }
     secondaryPortraitRefiner = isPortrait ? COMMERCIAL_MODEL_REGISTRY['modnet-portrait'] : null;
   } else {
-    // Auto mode: single warm pass for super-fast turnaround + parallel MediaPipe face protection.
-    // Complex scenes on WebGPU desktop use BiRefNet Lite (512x512); everything else stays on fast INT8 ORMBG
-    // so consecutive images reuse the warm ONNX session with zero eviction/reload overhead.
-    if (capabilities.hasWebGpu && capabilities.canRunHeavyFp16 && categoryHint === 'complex') {
+    // BiRefNet is preferred for known non-human objects on capable GPUs. ORMBG
+    // remains the low-latency portrait fallback for unknown/portrait content.
+    if (isGeneralObjectCategory && capabilities.hasWebGpu && capabilities.canRunHeavyFp16) {
       primaryModel = COMMERCIAL_MODEL_REGISTRY['birefnet-lite-512'];
     } else {
       primaryModel = COMMERCIAL_MODEL_REGISTRY['ormbg-quantized'];
+      if (isGeneralObjectCategory) {
+        disclosureNote = 'This device is using the lightweight portrait-focused ORMBG fallback; general-object cutouts may be less accurate.';
+      }
     }
     secondaryPortraitRefiner = null;
   }

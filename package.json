@@ -9,13 +9,12 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "typecheck": "node --check scripts/submit-indexnow.mjs && node --check scripts/verify-model-artifacts.mjs && tsc --noEmit",
+    "typecheck": "node --check scripts/submit-indexnow.mjs && node --check scripts/verify-model-artifacts.mjs && node --check scripts/audit-imgly-usage.mjs && node scripts/audit-imgly-usage.mjs && tsc --noEmit",
     "test": "vitest run",
     "seo:check": "node scripts/seo-audit.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
-    "@imgly/background-removal": "^1.7.0",
     "@mediapipe/tasks-vision": "^1.4.0",
     "onnxruntime-web": "1.21.0",
     "@tailwindcss/vite": "^4.3.3",

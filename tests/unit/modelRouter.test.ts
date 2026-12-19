@@ -127,4 +127,44 @@ describe('modelRouter', () => {
     expect(plan.disclosureNote).toContain('memory');
     expect(plan.fallbackModel.id).toBe('ormbg-quantized');
   });
+  it('uses the upstream ORMBG RGB 0..1 input range and reference min-max matte normalization', () => {
+    const ormbg = COMMERCIAL_MODEL_REGISTRY['ormbg-quantized'];
+    expect(ormbg.normMean).toEqual([0, 0, 0]);
+    expect(ormbg.normStd).toEqual([255, 255, 255]);
+    expect(ormbg.outputPostprocess).toBe('min-max');
+    expect(COMMERCIAL_MODEL_REGISTRY['ormbg-fp16'].outputPostprocess).toBe('min-max');
+  });
+
+  it('uses ImageNet-normalized sigmoid output for BiRefNet and probability auto-detection for MODNet', () => {
+    expect(COMMERCIAL_MODEL_REGISTRY['birefnet-lite-512'].outputPostprocess).toBe('sigmoid');
+    expect(COMMERCIAL_MODEL_REGISTRY['modnet-portrait'].outputPostprocess).toBe('auto');
+  });
+
+  it('routes known product and animal cutouts to BiRefNet on capable WebGPU devices', () => {
+    for (const categoryHint of ['product', 'animal', 'object'] as const) {
+      const plan = selectModelPlan({
+        routingMode: 'auto',
+        imageWidth: 1400,
+        imageHeight: 1000,
+        hasHumanSubject: false,
+        categoryHint,
+        capabilities: DESKTOP_WEBGPU,
+      });
+      expect(plan.primaryModel.id).toBe('birefnet-lite-512');
+    }
+  });
+
+  it('keeps the lightweight ORMBG fallback explicit on devices that cannot run BiRefNet', () => {
+    const plan = selectModelPlan({
+      routingMode: 'auto',
+      imageWidth: 1200,
+      imageHeight: 900,
+      hasHumanSubject: false,
+      categoryHint: 'product',
+      capabilities: MOBILE_LOW_MEM,
+    });
+    expect(plan.primaryModel.id).toBe('ormbg-quantized');
+    expect(plan.disclosureNote).toContain('portrait-focused');
+  });
+
 });
