@@ -213,6 +213,20 @@ async function releaseActiveSession(): Promise<void> {
   await sess.release().catch(() => {});
 }
 
+async function verifyModelIntegrity(spec: ModelSpec, bytes: Uint8Array): Promise<void> {
+  if (!spec.artifactSha256) {
+    throw new Error(`Blocked ${spec.displayName}: no published SHA-256 is recorded for this exact model artifact.`);
+  }
+  if (!globalThis.crypto?.subtle) {
+    throw new Error('Secure model integrity verification is unavailable in this browser.');
+  }
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  const actual = Array.from(new Uint8Array(digest), (value) => value.toString(16).padStart(2, '0')).join('');
+  if (actual.toLowerCase() !== spec.artifactSha256.toLowerCase()) {
+    throw new Error(`Integrity check failed for ${spec.displayName}; the model was rejected.`);
+  }
+}
+
 async function fetchModelBytesWithCache(
   spec: ModelSpec,
   requestId: number,
@@ -225,14 +239,20 @@ async function fetchModelBytesWithCache(
       if (cached && cached.ok) {
         const buf = await cached.arrayBuffer();
         if (buf.byteLength > 1024 * 1024) {
-          self.postMessage({
-            type: 'progress',
-            requestId,
-            key,
-            current: buf.byteLength,
-            total: buf.byteLength,
-          });
-          return new Uint8Array(buf);
+          const cachedBytes = new Uint8Array(buf);
+          try {
+            await verifyModelIntegrity(spec, cachedBytes);
+            self.postMessage({
+              type: 'progress',
+              requestId,
+              key,
+              current: buf.byteLength,
+              total: buf.byteLength,
+            });
+            return cachedBytes;
+          } catch {
+            await cache.delete(spec.onnxUrl);
+          }
         }
       }
     } catch {
@@ -286,6 +306,8 @@ async function fetchModelBytesWithCache(
       total: bytes.byteLength,
     });
   }
+
+  await verifyModelIntegrity(spec, bytes);
 
   if (typeof caches !== 'undefined') {
     try {
