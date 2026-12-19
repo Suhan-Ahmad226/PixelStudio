@@ -27,7 +27,7 @@ BiRefNet's model repository also publishes a hash for its FP32 `model.onnx` in a
 ## Remaining release gates
 
 1. Download the exact pinned ONNX files and recompute SHA-256 in a controlled build environment.
-2. Add runtime integrity verification before creating ONNX sessions, or bundle verified files with immutable cache keys.
+2. Recompute the upstream-published hashes from exact downloaded bytes in a controlled environment. Runtime SHA-256 verification is now enforced before ONNX session creation; artifacts without a recorded hash are rejected and fall back to the verified ORMBG INT8 model.
 3. Verify ONNX input/output tensor names, dimensions, normalization, output activation and adapter compatibility.
 4. Include MIT/Apache license texts and attribution notices with any self-hosted/redistributed model files.
 5. Assemble a consent-cleared paired image/ground-truth matte dataset with at least 10 reviewed pairs per category.
@@ -36,7 +36,7 @@ BiRefNet's model repository also publishes a hash for its FP32 `model.onnx` in a
 
 ## Benchmark evidence
 
-The benchmark protocol, CSV schema and empty manifest template are committed. The dataset is not yet populated; no model ranking, quality percentage, or device latency claim is made.
+The benchmark protocol, CSV schema and empty manifest template are committed. The dataset is not yet populated; no model ranking, quality percentage, or device latency claim is made. Runtime SHA-256 verification is enforced for model downloads and cached artifacts. BiRefNet Lite FP16 currently has no recorded exact-file hash and is therefore rejected by the worker until one is independently established.
 
 ## Sources
 
