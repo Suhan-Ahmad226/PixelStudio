@@ -8,14 +8,14 @@ This is an engineering provenance inventory, not legal advice. Model repository 
 
 | Registry ID | Pinned revision | Artifact | SHA-256 | License evidence | Status |
 |---|---|---|---|---|---|
-| ORMBG INT8 | `c491647edeccbd2729873e962c5af52aadeb8ffc` | `onnx/model_quantized.onnx` | `ffbcae62a7b675d616e64cb392ee028786c4cf74f83596590fba13733ef00171` | Apache-2.0 model card | Revision and published file hash recorded |
-| ORMBG FP16 | `c491647edeccbd2729873e962c5af52aadeb8ffc` | `onnx/model_fp16.onnx` | `06e4236d2c2fae771f56b6e4723b6ed870a554b661ea4da4a74f650bbd53cf57` | Apache-2.0 model card | Revision and published LFS hash recorded |
-| BiRefNet Lite 512 FP16 | `962e67969ec6acec9c19fab76acee4f5e22e990c` | `onnx/model_fp16.onnx` | `eff9216bb2f9d3f023d9c2b7196845a7485739ab1f231593633e4d2344ffc516` | MIT; model card explicitly covers ONNX weights and redistribution with notices | Upstream Xet SHA-256 recorded; exact-byte CI recheck pending |
-| MODNet INT8 | `c61fb909bcae504ff5af27da3d1b41ef50f0416b` | `onnx/model_quantized.onnx` | `92e49898c3e05a6d7a944fc67a8cb87c4aad754ffb6ebd949528c7d1105fee3a` | Apache-2.0 model card | Revision and published file hash recorded |
+| ORMBG INT8 | `c491647edeccbd2729873e962c5af52aadeb8ffc` | `onnx/model_quantized.onnx` | `ffbcae62a7b675d616e64cb392ee028786c4cf74f83596590fba13733ef00171` | Apache-2.0 model card | Exact pinned artifact SHA-256 verified by GitHub Actions |
+| ORMBG FP16 | `c491647edeccbd2729873e962c5af52aadeb8ffc` | `onnx/model_fp16.onnx` | `06e4236d2c2fae771f56b6e4723b6ed870a554b661ea4da4a74f650bbd53cf57` | Apache-2.0 model card | Exact pinned artifact SHA-256 verified by GitHub Actions |
+| BiRefNet Lite 512 FP16 | `962e67969ec6acec9c19fab76acee4f5e22e990c` | `onnx/model_fp16.onnx` | `eff9216bb2f9d3f023d9c2b7196845a7485739ab1f231593633e4d2344ffc516` | MIT; model card explicitly covers ONNX weights and redistribution with notices | Exact pinned artifact SHA-256 verified by GitHub Actions |
+| MODNet INT8 | `c61fb909bcae504ff5af27da3d1b41ef50f0416b` | `onnx/model_quantized.onnx` | `92e49898c3e05a6d7a944fc67a8cb87c4aad754ffb6ebd949528c7d1105fee3a` | Apache-2.0 model card | Exact pinned artifact SHA-256 verified by GitHub Actions |
 
-The ORMBG and MODNet checksums above are the SHA-256 values published by Hugging Face/Xet for the exact file/revision. They have not been recomputed from bytes downloaded in this workspace. Do not call them locally re-hashed or runtime-verified.
+The four hashes were initially sourced from the upstream Hugging Face/Xet file records. GitHub Actions then downloaded each exact immutable revision and independently recomputed SHA-256 over the received bytes. All four downloaded artifacts matched the registry values.
 
-The BiRefNet Lite FP16 file page reports the Xet SHA-256 shown above. The separate FP32 `model.onnx` hash must not be substituted. On 2026-12-19, the GitHub Actions artifact-verification run downloaded the exact immutable revisions for all four registered ONNX files and recomputed SHA-256 over the received bytes. All four values matched the registry.
+The BiRefNet Lite FP16 file page reports the Xet SHA-256 shown above. The separate FP32 `model.onnx` hash must not be substituted. The exact FP16 bytes were independently re-downloaded and verified in GitHub Actions.
 
 ## ONNX graph metadata verification
 
