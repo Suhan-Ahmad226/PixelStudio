@@ -277,13 +277,14 @@ async function ensureSession(
   requestId: number
 ): Promise<{session: OrtSessionLike; ort: OrtRuntimeLike; backendUsed: 'webgpu' | 'wasm'}> {
   const spec = COMMERCIAL_MODEL_REGISTRY[modelId];
-  const tryWebGpu = preferredBackend === 'webgpu' && !lowMemory;
+  // Low-memory devices may still have a usable integrated/mobile GPU. Model
+  // selection already constrains memory; let session creation decide support.
+  const tryWebGpu = preferredBackend === 'webgpu';
 
   if (
     activeSession &&
     activeModelId === modelId &&
-    activeBackend &&
-    (!tryWebGpu || activeBackend === 'webgpu')
+    activeBackend
   ) {
     const ort = await getOrtRuntime(activeBackend);
     return {session: activeSession, ort, backendUsed: activeBackend};

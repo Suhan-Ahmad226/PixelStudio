@@ -229,7 +229,7 @@ export function selectModelPlan(req: RouteRequest): RoutePlan {
   const {capabilities, routingMode, manualModelId, hasHumanSubject, categoryHint} = req;
   const preferredBackend: ExecutionBackend = req.remoteGpuEnabled
     ? 'remote-gpu'
-    : capabilities.hasWebGpu && !capabilities.isMobile
+    : capabilities.hasWebGpu
       ? 'webgpu'
       : 'wasm';
   const fallbackBackend: ExecutionBackend = 'wasm';
