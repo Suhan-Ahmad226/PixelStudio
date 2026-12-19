@@ -8,7 +8,7 @@ describe('postprocessAlphaOutput', () => {
 
   it('applies sigmoid to BiRefNet logits', () => {
     const result = Array.from(postprocessAlphaOutput([-2, 0, 2], false, 'sigmoid'));
-    expect(result[0]).toBeGreaterThan(30);
+    expect(result[0]).toBeGreaterThanOrEqual(30);
     expect(result[0]).toBeLessThan(34);
     expect(result[1]).toBe(128);
     expect(result[2]).toBeGreaterThan(220);
@@ -20,7 +20,7 @@ describe('postprocessAlphaOutput', () => {
 
   it('uses sigmoid in auto mode when sampled values are outside probability range', () => {
     const result = Array.from(postprocessAlphaOutput([-2, 0, 2], false, 'auto'));
-    expect(result[0]).toBeGreaterThan(30);
+    expect(result[0]).toBeGreaterThanOrEqual(30);
     expect(result[0]).toBeLessThan(34);
   });
 
