@@ -31,7 +31,7 @@ This is a source and artifact audit. It records completed code-level checks sepa
 
 ### P1: Remove unused restricted package
 
-The source audit checked static imports, dynamic imports, re-exports and `require` calls for `@imgly/background-removal`. No executable imports were found. The AGPL-3.0 package was removed using `bun remove`, which regenerated `bun.lock`. Remaining mentions are policy metadata and a Vite exclusion, not package usage.
+The source audit checked static imports, dynamic imports, re-exports and `require` calls for `@imgly/background-removal`. No executable imports were found. The AGPL-3.0 package was removed using `bun remove`, which regenerated `bun.lock`. The remaining model-registry mention is policy metadata only; the stale Vite optimizer exclusion has also been removed.
 
 ### P1: Verify exact model artifacts and ONNX tensor contracts
 
