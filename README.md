@@ -13,6 +13,21 @@ BGPic is a free, browser-first image editing toolkit built with React, TypeScrip
 - Temporary editing history stored in the browser
 - English and Bengali interface, light/dark themes and PWA support
 
+
+## OCR capabilities and limits
+
+The OCR utility runs Tesseract.js in the browser and uses PDF.js for local PDF processing.
+
+- Image OCR supports the configured Tesseract language codes in the tool's language selector. Language data is downloaded on first use and cached by the browser where possible.
+- Bengali printed text is available through Tesseract's `ben` traineddata; `eng+ben` is available for mixed Bengali-English documents.
+- Searchable PDFs reuse their embedded text layer. Scanned PDFs are rendered and OCR-processed one page at a time.
+- PDF uploads are limited to 50 MB and 100 pages per run.
+- The handwriting selector currently changes Tesseract page segmentation only. It is an experimental layout preset, **not** a dedicated handwriting recognition model. Bengali handwriting and universal handwriting recognition are not claimed as supported.
+- OCR output can be edited, copied, and exported as TXT or JSON.
+- PDF and image processing runs locally in the browser; model and language-data downloads still contact their upstream providers.
+
+See [OCR architecture and production gates](docs/OCR_ARCHITECTURE.md) for supported capabilities, validation requirements, privacy notes and the model integration roadmap. Do not claim universal language coverage or a measured accuracy percentage without benchmark evidence.
+
 ## Privacy and storage
 
 The app does not require an account. Most image editing happens on the user's device. Temporary history uses IndexedDB in the current browser and is configured to expire after 24 hours. Browser storage can be unavailable, cleared by the user, or evicted by the browser.
@@ -89,3 +104,11 @@ The application hides ad slots and does not load the AdSense script unless `VITE
 ## Google Analytics 4
 
 Set `VITE_GA_MEASUREMENT_ID` to the Measurement ID from Google Analytics 4 > Admin > Data Streams. The app loads the official Google tag only when this value matches a GA4 Measurement ID. The current BGPic Measurement ID is also configured as a safe public fallback. Automatic page-view sending is disabled in the tag and the app sends one page view per client-side route change to avoid duplicate SPA page views. Tool route views are also recorded as the custom `tool_page_view` event. Do not send names, email addresses, uploaded image contents, filenames, or other personally identifiable or sensitive information to Analytics. After changing this build-time variable, trigger a new production deployment.
+
+
+### OCR capabilities
+- Local image OCR and PDF extraction, including Bengali and mixed Bengali-English language packs.
+- Best-effort script auto-detection with manual language fallback.
+- Unicode DOCX export in addition to TXT and JSON.
+- Optional remote English handwriting OCR with the TrOCR model. Bengali handwriting is not supported by that English checkpoint.
+- See [OCR architecture and production gates](docs/OCR_ARCHITECTURE.md) and [optional inference API setup](api/inference/README.md).

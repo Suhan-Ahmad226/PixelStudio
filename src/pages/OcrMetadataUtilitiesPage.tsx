@@ -10,6 +10,10 @@ import {decodeImageFile, releaseDecodedImage} from '../engine/imageDecoder';
 import {saveHistoryRecord} from '../engine/historyDb';
 import {LazyImage} from '../components/LoadingPrimitives';
 import {UploadDropzone} from '../components/UploadDropzone';
+import {detectOcrLanguage, OCR_LANGUAGE_OPTIONS, recognizePdfFile} from '../engine/ocrPipeline';
+import {createOcrDocx} from '../engine/docxExport';
+import {recognizeEnglishHandwritingRemote} from '../engine/remoteOcr';
+import {prepareOcrCanvas, type OcrPreprocessMode} from '../engine/ocrPreprocessing';
 
 type UtilTab = 'ocr' | 'metadata' | 'color' | 'qr' | 'compare' | 'base64' | 'favicon';
 
@@ -55,7 +59,12 @@ export const OcrMetadataUtilitiesPage: React.FC<{initialTab: UtilTab}> = ({initi
   const [tab, setTab] = useState<UtilTab>(initialTab);
 
   // OCR state
-  const [ocrLang, setOcrLang] = useState<'eng' | 'ben' | 'eng+ben'>('eng');
+  const [ocrLang, setOcrLang] = useState('eng');
+  const [ocrPdfFile, setOcrPdfFile] = useState<File | null>(null);
+  const [ocrMode, setOcrMode] = useState<'printed' | 'handwriting'>('printed');
+  const [ocrPreprocessMode, setOcrPreprocessMode] = useState<OcrPreprocessMode>('enhanced');
+  const [ocrHandwritingEngine, setOcrHandwritingEngine] = useState<'tesseract' | 'trocr'>('tesseract');
+  const [ocrRemoteConsent, setOcrRemoteConsent] = useState(false);
   const [ocrProgress, setOcrProgress] = useState<{status: string; pct: number} | null>(null);
   const [ocrText, setOcrText] = useState('');
   const [ocrError, setOcrError] = useState<string | null>(null);
@@ -92,6 +101,7 @@ export const OcrMetadataUtilitiesPage: React.FC<{initialTab: UtilTab}> = ({initi
 
   const isMountedRef = useRef(true);
   const activeOcrWorkerRef = useRef<Awaited<ReturnType<(typeof import('tesseract.js'))['createWorker']>> | null>(null);
+  const remoteOcrAbortRef = useRef<AbortController | null>(null);
   const ocrRunIdRef = useRef(0);
   const skipInitialTabSyncRef = useRef(false);
 
@@ -116,6 +126,7 @@ export const OcrMetadataUtilitiesPage: React.FC<{initialTab: UtilTab}> = ({initi
         activeOcrWorkerRef.current.terminate().catch(() => {});
         activeOcrWorkerRef.current = null;
       }
+      remoteOcrAbortRef.current?.abort();
     };
   }, []);
 
@@ -205,53 +216,77 @@ export const OcrMetadataUtilitiesPage: React.FC<{initialTab: UtilTab}> = ({initi
     setPalette(top);
   }, [activeImage, tab]);
 
+  const cancelOcr = () => {
+    ocrRunIdRef.current++;
+    const worker = activeOcrWorkerRef.current;
+    activeOcrWorkerRef.current = null;
+    setOcrProgress(null);
+    setOcrError('OCR processing was cancelled.');
+    if (worker) void worker.terminate().catch(() => {});
+    remoteOcrAbortRef.current?.abort();
+    remoteOcrAbortRef.current = null;
+  };
+
   const runOcr = async () => {
-    if (!activeImage) return;
+    if (!activeImage && !ocrPdfFile) return;
     const runId = ++ocrRunIdRef.current;
     setOcrError(null);
-    setOcrProgress({status: 'Loading Tesseract OCR engine...', pct: 5});
+    setOcrText('');
+    setOcrProgress({status: 'Loading OCR engine...', pct: 2});
     let worker: Awaited<ReturnType<(typeof import('tesseract.js'))['createWorker']>> | null = null;
-    try {
+    let resolvedLanguage = ocrLang === 'auto' ? '' : ocrLang;
+    const useRemoteHandwriting = ocrMode === 'handwriting' && ocrHandwritingEngine === 'trocr';
+    if (useRemoteHandwriting && !['eng', 'auto'].includes(ocrLang)) { setOcrError('TrOCR small handwritten supports English only. Select English or switch to local Tesseract for Bengali and other languages.'); setOcrProgress(null); return; }
+    if (useRemoteHandwriting && !ocrRemoteConsent) { setOcrError('Please confirm that you agree to send the image to your configured OCR server.'); setOcrProgress(null); return; }
+    const createOcrWorker = async (language: string) => {
       const {createWorker} = await import('tesseract.js');
-      worker = await createWorker(ocrLang, 1, {
-        logger: (m: {status: string; progress: number}) => {
-          if (!isMountedRef.current || ocrRunIdRef.current !== runId) return;
-          setOcrProgress({
-            status: m.status,
-            pct: Math.round((m.progress || 0) * 100),
-          });
-        },
-      });
-      activeOcrWorkerRef.current = worker;
-      if (!isMountedRef.current || ocrRunIdRef.current !== runId) return;
-      const {
-        data: {text},
-      } = await worker.recognize(activeImage.imageElement);
-      if (isMountedRef.current && ocrRunIdRef.current === runId) {
-        setOcrText(text.trim() || '(No text detected in image)');
+      const created = await createWorker(language, 1, {logger: (m: {status: string; progress: number}) => { if (!isMountedRef.current || ocrRunIdRef.current !== runId) return; setOcrProgress({status: m.status, pct: Math.min(35, Math.round((m.progress || 0) * 35))}); }});
+      await created.setParameters({tessedit_pageseg_mode: (ocrMode === 'handwriting' ? 6 : 3) as unknown as Parameters<typeof created.setParameters>[0]['tessedit_pageseg_mode']});
+      return created;
+    };
+    const resolveLanguage = async (source: HTMLCanvasElement) => {
+      if (resolvedLanguage) return resolvedLanguage;
+      setOcrProgress({status: 'Detecting text script...', pct: 8});
+      const detected = await detectOcrLanguage(source);
+      resolvedLanguage = detected.language;
+      setOcrProgress({status: 'Detected ' + detected.script + '; using ' + resolvedLanguage, pct: 15});
+      return resolvedLanguage;
+    };
+    const recognizeRemotePage = async (source: HTMLCanvasElement) => {
+      const controller = new AbortController(); remoteOcrAbortRef.current = controller;
+      try { return await recognizeEnglishHandwritingRemote(source, controller.signal); }
+      finally { remoteOcrAbortRef.current = null; }
+    };
+    try {
+      let extracted = '';
+      if (ocrPdfFile) {
+        extracted = await recognizePdfFile(ocrPdfFile, async (source, pageNumber, totalPages) => {
+          if (!isMountedRef.current || ocrRunIdRef.current !== runId) throw new Error('OCR cancelled.');
+          if (useRemoteHandwriting) { setOcrProgress({status: 'Remote handwriting OCR page ' + pageNumber + '/' + totalPages, pct: 35 + Math.round((pageNumber / totalPages) * 60)}); return await recognizeRemotePage(source); }
+          if (!worker) { const language = await resolveLanguage(source); worker = await createOcrWorker(language); activeOcrWorkerRef.current = worker; }
+          setOcrProgress({status: 'Processing PDF page ' + pageNumber + '/' + totalPages + ' · ' + resolvedLanguage, pct: 35 + Math.round((pageNumber / totalPages) * 60)});
+          const prepared = prepareOcrCanvas(source, ocrPreprocessMode);
+          try { const result = await worker!.recognize(prepared); return result.data.text; }
+          finally { prepared.width = 0; prepared.height = 0; }
+        }, (status) => { if (isMountedRef.current && ocrRunIdRef.current === runId) setOcrProgress({status, pct: 20}); });
+      } else if (activeImage) {
+        const prepared = prepareOcrCanvas(activeImage.imageElement, ocrPreprocessMode);
+        try {
+          if (useRemoteHandwriting) { setOcrProgress({status: 'Sending image to configured English handwriting OCR server...', pct: 35}); extracted = await recognizeRemotePage(prepared); }
+          else { const language = await resolveLanguage(prepared); worker = await createOcrWorker(language); activeOcrWorkerRef.current = worker; const result = await worker.recognize(prepared); extracted = result.data.text; }
+        } finally { prepared.width = 0; prepared.height = 0; }
       }
+      if (isMountedRef.current && ocrRunIdRef.current === runId) setOcrText(extracted.trim() || '(No text detected)');
     } catch (err) {
       if (isMountedRef.current && ocrRunIdRef.current === runId) {
-        setOcrError(
-          err instanceof Error
-            ? err.message
-            : 'OCR failed. Language traineddata requires an internet connection on first run.'
-        );
+        setOcrError(err instanceof Error ? err.message : 'OCR failed. Check the selected language data and try again.');
       }
     } finally {
-      if (activeOcrWorkerRef.current === worker) {
-        activeOcrWorkerRef.current = null;
-      }
+      if (activeOcrWorkerRef.current === worker) activeOcrWorkerRef.current = null;
       if (worker) {
-        try {
-          await worker.terminate();
-        } catch {
-          // ignore terminate cleanup error
-        }
+        try { await worker.terminate(); } catch { /* cleanup */ }
       }
-      if (isMountedRef.current && ocrRunIdRef.current === runId) {
-        setOcrProgress(null);
-      }
+      if (isMountedRef.current && ocrRunIdRef.current === runId) setOcrProgress(null);
     }
   };
 
@@ -456,44 +491,104 @@ export const OcrMetadataUtilitiesPage: React.FC<{initialTab: UtilTab}> = ({initi
 
       {/* Tools requiring an uploaded image */}
       {['ocr', 'metadata', 'color', 'compare', 'favicon'].includes(tab) && !activeImage && (
-        <div className="mt-8">
+        <div className="mt-8 space-y-3">
           <UploadDropzone targetRoute={window.location.pathname || '/tools/image-color-tools'} />
+          {tab === 'ocr' && (
+            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-blue-400 bg-blue-50/50 p-4 text-sm font-semibold text-blue-800 dark:border-blue-700 dark:bg-blue-950/20 dark:text-blue-300">
+              <Upload className="h-4 w-4" /> Select a PDF document
+              <input type="file" accept="application/pdf,.pdf" className="sr-only" onChange={(e) => { const file = e.target.files?.[0]; if (file) { setOcrPdfFile(file); setOcrText(''); setOcrError(null); } e.currentTarget.value = ''; }} />
+            </label>
+          )}
         </div>
       )}
 
       {/* OCR */}
-      {tab === 'ocr' && activeImage && (
+      {tab === 'ocr' && (activeImage || ocrPdfFile) && (
         <div className="mt-8 grid gap-8 lg:grid-cols-12">
           <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900 lg:col-span-5">
-            <LazyImage
-              src={activeImage.objectUrl}
-              alt={activeImage.fileName}
-              wrapperClassName="h-64 w-full rounded-lg border border-slate-200 dark:border-slate-700"
-              className="h-full w-full object-contain"
-            />
+            {activeImage ? (
+              <LazyImage
+                src={activeImage.objectUrl}
+                alt={activeImage.fileName}
+                wrapperClassName="h-64 w-full rounded-lg border border-slate-200 dark:border-slate-700"
+                className="h-full w-full object-contain"
+              />
+            ) : (
+              <div className="flex h-64 flex-col items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-sm dark:border-slate-700 dark:bg-slate-950">
+                <ScanText className="mb-2 h-8 w-8 text-blue-600" />
+                <strong>{ocrPdfFile?.name}</strong>
+                <span className="mt-1 text-xs text-slate-500">PDF · {(ocrPdfFile!.size / 1048576).toFixed(2)} MB</span>
+              </div>
+            )}
+            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+              Add or replace PDF
+              <input type="file" accept="application/pdf,.pdf" disabled={!!ocrProgress} onChange={(e) => { const file = e.target.files?.[0]; if (file) { setOcrPdfFile(file); setOcrText(''); setOcrError(null); } e.currentTarget.value = ''; }} className="mt-1 block w-full text-xs" />
+            </label>
+            {ocrPdfFile && (
+              <button type="button" onClick={() => setOcrPdfFile(null)} className="text-left text-xs text-red-600">Remove PDF and use the selected image</button>
+            )}
 
             <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
               Recognition Language
               <select
                 value={ocrLang}
-                onChange={(e) => setOcrLang(e.target.value as 'eng' | 'ben' | 'eng+ben')}
+                onChange={(e) => setOcrLang(e.target.value)}
                 className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs dark:border-slate-700 dark:bg-slate-800"
               >
-                <option value="eng">English (eng)</option>
-                <option value="ben">Bengali / বাংলা (ben)</option>
-                <option value="eng+ben">English + বাংলা (eng+ben)</option>
+                <option value="auto">Auto detect script (best effort)</option>
+                {OCR_LANGUAGE_OPTIONS.map((option) => <option key={option.code} value={option.code}>{option.label} ({option.code})</option>)}
               </select>
             </label>
 
+            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+              Recognition mode
+              <select value={ocrMode} onChange={(e) => setOcrMode(e.target.value as 'printed' | 'handwriting')} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs dark:border-slate-700 dark:bg-slate-800">
+                <option value="printed">Printed text</option>
+                <option value="handwriting">Handwriting</option>
+              </select>
+            </label>
+            {ocrMode === 'handwriting' && (
+              <>
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                  Handwriting engine
+                  <select value={ocrHandwritingEngine} onChange={(e) => setOcrHandwritingEngine(e.target.value as 'tesseract' | 'trocr')} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs dark:border-slate-700 dark:bg-slate-800">
+                    <option value="tesseract">Tesseract segmentation (local, multilingual traineddata)</option>
+                    <option value="trocr">TrOCR small handwritten (remote, English only)</option>
+                  </select>
+                </label>
+                {ocrHandwritingEngine === 'trocr' && (
+                  <label className="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300">
+                    <input type="checkbox" checked={ocrRemoteConsent} onChange={(e) => setOcrRemoteConsent(e.target.checked)} className="mt-0.5" />
+                    I agree to send this image/PDF page to the configured OCR server. It is processed in memory and not intentionally stored.
+                  </label>
+                )}
+              </>
+            )}
+            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+              Image enhancement
+              <select value={ocrPreprocessMode} onChange={(e) => setOcrPreprocessMode(e.target.value as OcrPreprocessMode)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs dark:border-slate-700 dark:bg-slate-800">
+                <option value="original">Original image</option>
+                <option value="enhanced">Grayscale + contrast (recommended)</option>
+                <option value="binarized">Black & white (Otsu threshold)</option>
+              </select>
+            </label>
+            <p className="text-[11px] text-slate-500">{ocrMode === 'handwriting' ? 'Experimental Tesseract segmentation only, not a handwriting-trained model. ' : ''}{ocrPreprocessMode === 'binarized' ? 'Black & white can remove fine Bengali vowel marks; switch to enhanced if characters are lost.' : ocrPreprocessMode === 'enhanced' ? 'Local grayscale and contrast normalization. Recommended for low-contrast scans and Bengali printed text.' : 'Recognizes the unmodified source pixels.'} Language data downloads on first use.</p>
+            <div className="flex gap-2">
             <button
               type="button"
-              disabled={!!ocrProgress}
+              disabled={!!ocrProgress || (!activeImage && !ocrPdfFile)}
               onClick={runOcr}
               className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-700 py-2.5 text-xs font-semibold text-white hover:bg-blue-800 disabled:opacity-60 dark:bg-blue-600"
             >
               <ScanText className="h-4 w-4" />
-              {ocrProgress ? `${ocrProgress.pct}% · ${ocrProgress.status}` : 'Extract Text from Image'}
+              {ocrProgress ? `${ocrProgress.pct}% · ${ocrProgress.status}` : ocrPdfFile ? 'Extract Text from PDF' : 'Extract Text from Image'}
             </button>
+            {ocrProgress && (
+              <button type="button" onClick={cancelOcr} className="rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200">
+                Cancel
+              </button>
+            )}
+            </div>
 
             {ocrError && <p className="text-xs text-red-600">{ocrError}</p>}
           </div>
@@ -514,6 +609,31 @@ export const OcrMetadataUtilitiesPage: React.FC<{initialTab: UtilTab}> = ({initi
                   <button
                     type="button"
                     onClick={() => {
+                      const payload = {
+                        text: ocrText,
+                        fileName: ocrPdfFile?.name || activeImage?.fileName || 'image',
+                        language: ocrLang,
+                        recognitionMode: ocrMode,
+                        sourceType: ocrPdfFile ? 'pdf' : 'image',
+                        exportedAt: new Date().toISOString(),
+                      };
+                      const blob = new Blob([JSON.stringify(payload, null, 2)], {type: 'application/json'});
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement('a');
+                      a.href = url;
+                      a.download = 'extracted-text.json';
+                      document.body.appendChild(a);
+                      a.click();
+                      a.remove();
+                      setTimeout(() => URL.revokeObjectURL(url), 3000);
+                    }}
+                    className="inline-flex items-center gap-1 rounded border border-slate-300 px-2.5 py-1 text-xs font-medium dark:border-slate-700"
+                  >
+                    .JSON
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
                       const blob = new Blob([ocrText], {type: 'text/plain'});
                       const url = URL.createObjectURL(blob);
                       const a = document.createElement('a');
@@ -529,6 +649,23 @@ export const OcrMetadataUtilitiesPage: React.FC<{initialTab: UtilTab}> = ({initi
                     <Download className="h-3.5 w-3.5" />
                     .TXT
                   </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const blob = await createOcrDocx(ocrText, ocrPdfFile?.name || activeImage?.fileName || 'Extracted OCR text');
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement('a');
+                      a.href = url;
+                      a.download = 'extracted-text.docx';
+                      document.body.appendChild(a);
+                      a.click();
+                      a.remove();
+                      setTimeout(() => URL.revokeObjectURL(url), 3000);
+                    }}
+                    className="inline-flex items-center gap-1 rounded border border-slate-300 px-2.5 py-1 text-xs font-medium dark:border-slate-700"
+                  >
+                    .DOCX
+                  </button>
                 </div>
               )}
             </div>
@@ -536,7 +673,7 @@ export const OcrMetadataUtilitiesPage: React.FC<{initialTab: UtilTab}> = ({initi
               aria-label="Extracted OCR text"
               value={ocrText}
               onChange={(e) => setOcrText(e.target.value)}
-              placeholder="Click 'Extract Text from Image' to run local Tesseract OCR..."
+              placeholder="Extracted text will appear here. PDF pages are processed locally in sequence..."
               className="mt-3 min-h-[260px] w-full flex-1 rounded-lg border border-slate-300 bg-slate-50 p-3 font-mono-tabular text-xs leading-relaxed text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
             />
           </div>

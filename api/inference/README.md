@@ -28,3 +28,17 @@ uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```bash
 python3 -m unittest discover -s api/inference/tests
 ```
+
+
+## Optional English handwriting OCR (TrOCR)
+
+The optional `/v1/ocr/handwriting` endpoint uses the public `microsoft/trocr-small-handwritten` checkpoint (MIT model card). It is English handwriting only and must not be presented as Bengali handwriting recognition.
+
+Install the additional CPU runtime on a separately provisioned host:
+
+```bash
+pip install -r requirements-ocr.txt
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1
+```
+
+Set `VITE_OCR_API_ENDPOINT` in the frontend to the service origin and add the frontend HTTPS origin to `ALLOWED_ORIGINS`. The browser asks for explicit consent before sending each selected image or rendered PDF page. Uploads are validated and processed in memory; no OCR file is intentionally persisted. The default inference image does not install PyTorch/Transformers, so the endpoint returns 503 until the optional requirements are installed. CPU inference can be slow and is not a free-tier hosting guarantee.

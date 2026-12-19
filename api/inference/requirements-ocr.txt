@@ -1,0 +1,8 @@
+# Optional CPU runtime for English handwriting OCR (TrOCR).
+# Install only on a separately provisioned OCR host. This is intentionally
+# excluded from the default lightweight/free inference API image.
+-r requirements.txt
+torch>=2.4.0,<3.0.0
+transformers>=4.45.0,<5.0.0
+sentencepiece>=0.2.0,<1.0.0
+safetensors>=0.4.5
