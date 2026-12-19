@@ -127,4 +127,17 @@ describe('modelRouter', () => {
     expect(plan.disclosureNote).toContain('memory');
     expect(plan.fallbackModel.id).toBe('ormbg-quantized');
   });
+  it('uses the upstream ORMBG RGB 0..1 input range and reference min-max matte normalization', () => {
+    const ormbg = COMMERCIAL_MODEL_REGISTRY['ormbg-quantized'];
+    expect(ormbg.normMean).toEqual([0, 0, 0]);
+    expect(ormbg.normStd).toEqual([255, 255, 255]);
+    expect(ormbg.outputPostprocess).toBe('min-max');
+    expect(COMMERCIAL_MODEL_REGISTRY['ormbg-fp16'].outputPostprocess).toBe('min-max');
+  });
+
+  it('uses ImageNet-normalized sigmoid output for BiRefNet and probability auto-detection for MODNet', () => {
+    expect(COMMERCIAL_MODEL_REGISTRY['birefnet-lite-512'].outputPostprocess).toBe('sigmoid');
+    expect(COMMERCIAL_MODEL_REGISTRY['modnet-portrait'].outputPostprocess).toBe('auto');
+  });
+
 });
