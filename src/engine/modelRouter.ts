@@ -59,7 +59,7 @@ export const COMMERCIAL_MODEL_REGISTRY: Record<ModelId, ModelSpec> = {
     defaultInputName: 'pixel_values',
     defaultOutputName: 'alphas',
     minRecommendedMemoryGb: 2,
-    bestFor: 'General subjects, products, animals, vehicles, and mobile/low-RAM devices',
+    bestFor: 'Human subjects and portraits, including memory-constrained devices',
   },
   'ormbg-fp16': {
     id: 'ormbg-fp16',
@@ -248,6 +248,8 @@ export function selectModelPlan(req: RouteRequest): RoutePlan {
         : 1024;
   const isPortrait =
     categoryHint === 'portrait' || (categoryHint === 'auto' && hasHumanSubject);
+  const isGeneralObjectCategory =
+    categoryHint === 'object' || categoryHint === 'product' || categoryHint === 'animal' || categoryHint === 'complex';
 
   let primaryModel = COMMERCIAL_MODEL_REGISTRY['ormbg-quantized'];
   let secondaryPortraitRefiner: ModelSpec | null = null;
@@ -267,26 +269,31 @@ export function selectModelPlan(req: RouteRequest): RoutePlan {
   } else if (routingMode === 'fast') {
     primaryModel = COMMERCIAL_MODEL_REGISTRY['ormbg-quantized'];
     secondaryPortraitRefiner = null;
+    if (isGeneralObjectCategory) {
+      disclosureNote = 'Fast mode uses the lightweight ORMBG model, which is optimized for people and may be less accurate on general objects.';
+    }
   } else if (routingMode === 'quality') {
     if (capabilities.canRunHeavyFp16) {
-      primaryModel =
-        categoryHint === 'complex'
-          ? COMMERCIAL_MODEL_REGISTRY['birefnet-lite-512']
-          : COMMERCIAL_MODEL_REGISTRY['ormbg-fp16'];
+      primaryModel = isGeneralObjectCategory
+        ? COMMERCIAL_MODEL_REGISTRY['birefnet-lite-512']
+        : COMMERCIAL_MODEL_REGISTRY['ormbg-fp16'];
     } else {
       primaryModel = COMMERCIAL_MODEL_REGISTRY['ormbg-quantized'];
-      disclosureNote =
-        'Using memory-safe quantized precision on this device to prevent browser crashes.';
+      disclosureNote = isGeneralObjectCategory
+        ? 'This device is using the lightweight portrait-focused ORMBG fallback; general-object cutouts may be less accurate.'
+        : 'Using memory-safe quantized precision on this device to prevent browser crashes.';
     }
     secondaryPortraitRefiner = isPortrait ? COMMERCIAL_MODEL_REGISTRY['modnet-portrait'] : null;
   } else {
-    // Auto mode: single warm pass for super-fast turnaround + parallel MediaPipe face protection.
-    // Complex scenes on WebGPU desktop use BiRefNet Lite (512x512); everything else stays on fast INT8 ORMBG
-    // so consecutive images reuse the warm ONNX session with zero eviction/reload overhead.
-    if (capabilities.hasWebGpu && capabilities.canRunHeavyFp16 && categoryHint === 'complex') {
+    // BiRefNet is preferred for known non-human objects on capable GPUs. ORMBG
+    // remains the low-latency portrait fallback for unknown/portrait content.
+    if (isGeneralObjectCategory && capabilities.hasWebGpu && capabilities.canRunHeavyFp16) {
       primaryModel = COMMERCIAL_MODEL_REGISTRY['birefnet-lite-512'];
     } else {
       primaryModel = COMMERCIAL_MODEL_REGISTRY['ormbg-quantized'];
+      if (isGeneralObjectCategory) {
+        disclosureNote = 'This device is using the lightweight portrait-focused ORMBG fallback; general-object cutouts may be less accurate.';
+      }
     }
     secondaryPortraitRefiner = null;
   }
