@@ -220,7 +220,9 @@ async function verifyModelIntegrity(spec: ModelSpec, bytes: Uint8Array): Promise
   if (!globalThis.crypto?.subtle) {
     throw new Error('Secure model integrity verification is unavailable in this browser.');
   }
-  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  const digestInput = new Uint8Array(bytes.byteLength);
+  digestInput.set(bytes);
+  const digest = await crypto.subtle.digest('SHA-256', digestInput.buffer);
   const actual = Array.from(new Uint8Array(digest), (value) => value.toString(16).padStart(2, '0')).join('');
   if (actual.toLowerCase() !== spec.artifactSha256.toLowerCase()) {
     throw new Error(`Integrity check failed for ${spec.displayName}; the model was rejected.`);
