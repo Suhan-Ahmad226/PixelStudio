@@ -2,45 +2,44 @@
 
 Last reviewed: 2026-12-19
 
-This inventory distinguishes repository/model-card license metadata from verification of the exact binary artifact. A model must not be enabled for redistribution merely because its source code is permissively licensed.
+This is an engineering provenance inventory, not legal advice. Model repository licenses and exact artifact hashes are tracked separately.
 
-## Browser model registry
+## Browser model artifacts
 
-| Registry ID | Artifact repository | Published license evidence | Commercial status | Immutable revision | Binary SHA-256 | Decision |
-|---|---|---|---|---|---|---|
-| `ormbg-quantized` | https://huggingface.co/onnx-community/ormbg-ONNX | Hugging Face model card declares Apache-2.0 | Model-card license is permissive; verify exact file notice and redistribution terms | Not pinned in app URL (currently `main`) | Not recorded | Keep only as existing candidate; do not claim artifact integrity is verified |
-| `ormbg-fp16` | https://huggingface.co/onnx-community/ormbg-ONNX | Hugging Face model card declares Apache-2.0 | Same as above | Not pinned in app URL (currently `main`) | Not recorded | Same |
-| `birefnet-lite-512` | https://huggingface.co/studioludens/birefnet-lite-512 | Repository README explicitly licenses ONNX weights and config under MIT; requires copyright and permission notice to travel with copies | Commercial use and redistribution are expressly allowed by the model card, subject to MIT notice | Current model card history shows commit `962e679`; app URL still uses `main` | Not recorded | Eligible after pinning exact artifact and storing MIT notice |
-| `modnet-portrait` | https://huggingface.co/Xenova/modnet | Hugging Face model card declares Apache-2.0 | Permissive model-card license; verify exact artifact and notices | Not pinned in app URL (currently `main`) | Not recorded | Candidate; pin and hash before artifact-integrity sign-off |
+| Registry ID | Pinned revision | Artifact | SHA-256 | License evidence | Status |
+|---|---|---|---|---|---|
+| ORMBG INT8 | `c491647edeccbd2729873e962c5af52aadeb8ffc` | `onnx/model_quantized.onnx` | `ffbcae62a7b675d616e64cb392ee028786c4cf74f83596590fba13733ef00171` | Apache-2.0 model card | Revision and published file hash recorded |
+| ORMBG FP16 | `c491647edeccbd2729873e962c5af52aadeb8ffc` | `onnx/model_fp16.onnx` | `06e4236d2c2fae771f56b6e4723b6ed870a554b661ea4da4a74f650bbd53cf57` | Apache-2.0 model card | Revision and published LFS hash recorded |
+| BiRefNet Lite 512 FP16 | `962e67969ec6acec9c19fab76acee4f5e22e990c` | `onnx/model_fp16.onnx` | Not independently recorded for this FP16 file | MIT; model card explicitly covers ONNX weights and redistribution with notices | Revision pinned; exact FP16 hash still outstanding |
+| MODNet INT8 | `c61fb909bcae504ff5af27da3d1b41ef50f0416b` | `onnx/model_quantized.onnx` | `92e49898c3e05a6d7a944fc67a8cb87c4aad754ffb6ebd949528c7d1105fee3a` | Apache-2.0 model card | Revision and published file hash recorded |
 
-## Optional server models
+The ORMBG and MODNet checksums above are the SHA-256 values published by Hugging Face/Xet for the exact file/revision. They have not been recomputed from bytes downloaded in this workspace. Do not call them locally re-hashed or runtime-verified.
 
-| Model | Evidence | Runtime status | Decision |
-|---|---|---|---|
-| SAM 2 | Official Meta repository states code and checkpoints are Apache-2.0 | Current adapter explicitly reports that the prompt-coordinates runner is not wired | Do not advertise as available or enable as a working engine |
-| BRIA RMBG 3.0 | Commercial license required | Blocked by default | Keep blocked unless a valid license is obtained and documented |
+BiRefNet's model repository also publishes a hash for its FP32 `model.onnx` in a separate mirror, but that is not the FP16 file used by PixelStudio. It must not be substituted.
 
-## Required artifact lock procedure
+## Model policy
 
-Before any model binary is mirrored, bundled, or treated as production-verified:
+- Keep BRIA RMBG 2.0 excluded from commercial routing under CC BY-NC 4.0.
+- Keep BRIA RMBG 3.0 blocked unless a valid commercial license is obtained.
+- SAM 2 is not an available working engine until its prompt-coordinate runner is implemented and tested.
+- The `@imgly/background-removal` dependency is AGPL-3.0. Its imports/references and lockfile entry require a full source audit before removal; do not assume the package is unused.
 
-1. Resolve the model repository to an immutable commit/revision.
-2. Download the exact ONNX file from that revision.
-3. Compute SHA-256 locally from the downloaded bytes.
-4. Record the exact filename, byte size, revision, SHA-256, license URL, and required notices.
-5. Verify ONNX input/output names, tensor dimensions, normalization, and output activation against the runtime adapter.
-6. Add the model's license notice to the distributed application/model bundle.
-7. Add a CI check that fails if the pinned revision, checksum, or notice is missing.
+## Remaining release gates
 
-Do not copy a checksum from a third-party blog or infer it from a model size. The app's current `resolve/main` URLs are mutable and are not integrity pins.
+1. Download the exact pinned ONNX files and recompute SHA-256 in a controlled build environment.
+2. Add runtime integrity verification before creating ONNX sessions, or bundle verified files with immutable cache keys.
+3. Verify ONNX input/output tensor names, dimensions, normalization, output activation and adapter compatibility.
+4. Include MIT/Apache license texts and attribution notices with any self-hosted/redistributed model files.
+5. Assemble a consent-cleared paired image/ground-truth matte dataset with at least 10 reviewed pairs per category.
+6. Run repeatable WebGPU/WASM benchmarks on actual Android, iOS, Windows and macOS devices.
+7. Remove `@imgly/background-removal` only after confirming no static, dynamic, worker, test, or build-time references and regenerating the lockfile with Bun.
 
-## Benchmark evidence status
+## Benchmark evidence
 
-- The benchmark runner and CSV schema exist.
-- The paired, consent-cleared source-image / human-reviewed alpha-mask dataset is not yet assembled.
-- No model ranking, quality percentage, or device latency result is asserted.
-- Real Android, iOS, Windows, and macOS runs must be collected on those devices. CI cannot substitute for physical-device measurements.
+The benchmark protocol, CSV schema and empty manifest template are committed. The dataset is not yet populated; no model ranking, quality percentage, or device latency claim is made.
 
-## Legal and attribution note
+## Sources
 
-This is an engineering inventory, not legal advice. Check the full license text, upstream notices, model-weight terms, conversion/export terms, and dataset attribution for each exact artifact before commercial redistribution.
+- ORMBG model repository: https://huggingface.co/onnx-community/ormbg-ONNX
+- BiRefNet Lite 512 model repository: https://huggingface.co/studioludens/birefnet-lite-512
+- MODNet model repository: https://huggingface.co/Xenova/modnet
