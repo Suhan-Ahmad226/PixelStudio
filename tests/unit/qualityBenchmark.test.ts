@@ -16,7 +16,7 @@ describe('evaluateMatteQuality', () => {
     const truth = new Float32Array(100), prediction = new Float32Array(100);
     for (let y = 2; y < 8; y++) for (let x = 2; x < 8; x++) truth[y * 10 + x] = 1;
     for (let y = 2; y < 8; y++) for (let x = 3; x < 8; x++) prediction[y * 10 + x] = 1;
-    const metrics = evaluateMatteQuality(prediction, truth, 10, 10);
+    const metrics = evaluateMatteQuality(prediction, truth, 10, 10, 0.5, 0);
     expect(metrics.meanAbsoluteError).toBeGreaterThan(0);
     expect(metrics.intersectionOverUnion).toBeLessThan(1);
     expect(metrics.recall).toBeLessThan(1);
